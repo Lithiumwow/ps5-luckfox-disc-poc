@@ -299,7 +299,30 @@ def ipv4(text):
 def mac_address(text):
     if not re.fullmatch(r"[0-9a-fA-F]{1,2}([:-][0-9a-fA-F]{1,2}){5}", text):
         raise argparse.ArgumentTypeError("not a MAC address: %s" % text)
-    return text
+    return text.lower().replace("-", ":")
+
+
+def read_mac_lock(path):
+    if not path:
+        return ""
+    try:
+        with open(path, encoding="ascii") as fh:
+            text = fh.read().strip().lower()
+    except OSError:
+        return ""
+    if re.fullmatch(r"[0-9a-f]{2}(:[0-9a-f]{2}){5}", text):
+        return text
+    return ""
+
+
+def write_mac_lock(path, mac):
+    if not path or not mac:
+        return
+    try:
+        with open(path, "w", encoding="ascii") as fh:
+            fh.write(mac + "\n")
+    except OSError:
+        pass
 
 
 def resolve_firmware(requested, ps5_ip):
@@ -320,7 +343,7 @@ def resolve_firmware(requested, ps5_ip):
         print("@@STATUS firmware_detected %s" % detected, flush=True)
         return detected
     fallback = normalize_firmware(
-        os.environ.get("BLUPOINT_FW_FALLBACK", os.environ.get("FW_FALLBACK", "9.60"))
+        os.environ.get("BLUPOINT_FW_FALLBACK") or os.environ.get("FW_FALLBACK") or ""
     )
     if fallback and fallback.lower() != "auto":
         try:
@@ -667,10 +690,16 @@ def main():
     while True:
         fix = Fix(args, net)
         try:
-            mac = args.mac or net.mac(args.ps5_ip)
+            mac_lock = os.environ.get("BLUPOINT_MAC_LOCK", "")
+            mac = args.mac or net.mac(args.ps5_ip) or read_mac_lock(mac_lock)
+            if mac and not args.mac:
+                live = net.mac(args.ps5_ip)
+                if live:
+                    mac = live
+                write_mac_lock(mac_lock, mac)
             if not mac:
                 if args.always_on:
-                    print("Waiting for PS5 at %s (no MAC yet)..." % args.ps5_ip, flush=True)
+                    print("Waiting for PS5 at %s (no MAC yet — power on or reconnect LAN)..." % args.ps5_ip, flush=True)
                     time.sleep(5)
                     continue
                 raise Failed("Could not detect the PS5's MAC address. Turn the PS5 on, or pass --mac.")

@@ -6,7 +6,8 @@ Always-on **Luckfox Pico (Plus)** on Ethernet: **Relapse (Blu-Point)** → optio
 |--|--|
 | **Board** | Luckfox Pico / Pico Plus (RV1103), factory Buildroot with **ADB**, **`python3`**, **`eth0`** |
 | **Console** | PS5 **7.00–13.60** (tested on **9.60**). Not for **14.42+** (Blu-Point patched). |
-| **Firmware** | **`FW=auto`** in `luckfox/luckfox.conf` (UDP discovery); **`FW_FALLBACK`** if the PS5 is off. |
+| **Firmware** | **`FW=auto`** (UDP discovery on the PS5). Optional **`FW_FALLBACK`** only if discovery runs while the console is off. |
+| **PS5 MAC** | Learned from ARP, then stored in **`/oem/ps5-disc-fix/ps5-mac.lock`** (not shipped in this repo). |
 
 ## What runs on the Luckfox
 
@@ -48,6 +49,14 @@ Optional: `.\luckfox\set-network-adb.ps1 -HostIp 10.77.0.1 -Ps5Ip 10.77.0.2` the
 
 **Log:** `adb shell tail -f /oem/ps5-disc-fix.log`  
 **Status:** `adb shell sh /oem/ps5-disc-fix/status.sh`
+
+### Relapse not starting / wrong offsets
+
+1. In the log, check **`@@STATUS firmware_detected`** (good) vs **`@@STATUS firmware_fallback`** (PS5 was off during UDP discovery — Relapse used **`FW_FALLBACK`**, which may be wrong).
+2. Power the PS5 on, restart the daemon, and confirm **`firmware_detected`** matches your system version (Settings → System → System Software).
+3. If auto-detect is unreliable, set an explicit version in `luckfox/luckfox.conf`, e.g. **`FW=9.60`**, or set **`FW_FALLBACK=9.60`** to your real version (not a guess).
+4. Wrong firmware usually fails before **`@@STATUS jailbroken`** — fix FW before chasing network issues.
+5. MAC: first successful ARP writes **`ps5-mac.lock`**. To re-learn (new console or NIC), delete that file on the board: `adb shell rm /oem/ps5-disc-fix/ps5-mac.lock`.
 
 ## Credits
 

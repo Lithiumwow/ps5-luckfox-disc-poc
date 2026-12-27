@@ -2,7 +2,7 @@
 
 Set **`CHAIN`** in `luckfox.conf` on the board (or in the copy under `luckfox/luckfox.conf` before push).
 
-**Firmware:** default **`FW=auto`** — before each chain run, `fix-disc-drive.py` uses **`blu-point/ps5_firmware.py`** (same **UDP 9302 SRCH** / `system-version` parse as PS5-Tools netinfo), then checks the version exists in **`offsets.py` (SCENET + KERNEL)** and **`chains/relapse_offsets.py`** — the same tables **`exploit.py --firmware`** loads for Relapse. If discovery fails (console off), **`FW_FALLBACK`** is used. The **DDD bypass ELF** (CHAIN=2) still auto-detects firmware on-console from ShellCore signatures (kstuff-style post-jb path).
+**Firmware:** default **`FW=auto`** — before each chain run, `fix-disc-drive.py` uses **`blu-point/ps5_firmware.py`** (same **UDP 9302 SRCH** / `system-version` parse as PS5-Tools netinfo), then checks the version exists in **`offsets.py` (SCENET + KERNEL)** and **`chains/relapse_offsets.py`** — the same tables **`exploit.py --firmware`** loads for Relapse. If discovery fails (console off), **`FW_FALLBACK`** is used when set in `luckfox.conf`; otherwise the run fails until the PS5 is on or you set **`FW=`** explicitly. The **DDD bypass ELF** (CHAIN=2) still auto-detects firmware on-console from ShellCore signatures (kstuff-style post-jb path).
 
 | `CHAIN` | After Relapse (Blu-Point) | Use when |
 |--------|---------------------------|----------|

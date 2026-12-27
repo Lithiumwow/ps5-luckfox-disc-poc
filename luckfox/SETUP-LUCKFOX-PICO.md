@@ -72,8 +72,9 @@ Edit `luckfox/luckfox.conf` in this repo:
 IFACE=eth0
 HOST_IP=10.77.0.1    # Luckfox — also PS5 "Default gateway"
 PS5_IP=10.77.0.2     # PS5 manual IP (must match console settings)
-FW=auto              # UDP discovery → blu-point Relapse offsets (or set FW_FALLBACK)
-PS5_MAC=             # Optional; leave empty to auto-learn when PS5 is on
+FW=auto              # UDP discovery → blu-point Relapse offsets
+FW_FALLBACK=         # Only if discovery runs while PS5 is off — set to your real version
+PS5_MAC=             # Leave empty; ARP learn → ps5-mac.lock (override only if needed)
 ```
 
 Example alternate subnet (both sides must agree):
