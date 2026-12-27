@@ -1,4 +1,7 @@
-__pycache__/
-*.pyc
-.DS_Store
-Thumbs.db
+dev/wifi-dev.local.conf
+dev/probe-slot-*.elf
+dev/probe-pair-*.elf
+dev/relapse-wifi-*.log
+dev/test-local.log
+ps5-ddd-bypass/ps5-dismiss-slot.elf
+**/__pycache__/

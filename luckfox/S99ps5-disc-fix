@@ -1,7 +1,7 @@
 #!/bin/sh
 # Autostart PS5 Blu-Point + payloads when eth0 is linked to the console.
 
-DAEMON=/opt/ps5-disc-fix/ps5-disc-fix-daemon.sh
+DAEMON=/oem/ps5-disc-fix/ps5-disc-fix-daemon.sh
 PIDFILE=/var/run/ps5-disc-fix.pid
 
 start() {
@@ -24,8 +24,8 @@ stop() {
 		kill "$(cat "${PIDFILE}")" 2>/dev/null
 		rm -f "${PIDFILE}"
 	fi
-	pkill -f '/opt/ps5-disc-fix/fix-disc-drive.py' 2>/dev/null
-	pkill -f '/opt/ps5-disc-fix/ps5-disc-fix-daemon.sh' 2>/dev/null
+	pkill -f '/oem/ps5-disc-fix/fix-disc-drive.py' 2>/dev/null
+	pkill -f '/oem/ps5-disc-fix/ps5-disc-fix-daemon.sh' 2>/dev/null
 	echo 'OK'
 }
 

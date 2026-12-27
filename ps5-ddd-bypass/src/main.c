@@ -53,45 +53,46 @@ struct fw_entry {
 };
 
 static const struct fw_entry fw_table[] = {
+    /* dismiss_bss/dismiss_bss2 = gate1+2/+3 modal dismiss candidates; +8/+9 failed 9.60 HW */
     /* 7.x */
-    { "7.00",  0x1B09431, 0x1DAA1A9, 0, 0 },
-    { "7.01",  0x1B09941, 0x1DAA1A9, 0, 0 },
-    { "7.20",  0x1B09215, 0x1DAA1A9, 0, 0 },
-    { "7.40",  0x1B15FFC, 0x1DB61A9, 0, 0 },
-    { "7.60",  0x1B1A3A7, 0x1DBA1A9, 0, 0 },
-    { "7.61",  0x1B1A703, 0x1DBA1A9, 0, 0 },
+    { "7.00",  0x1B09431, 0x1DAA1A9, 0x1DAA1AB, 0x1DAA1AC },
+    { "7.01",  0x1B09941, 0x1DAA1A9, 0x1DAA1AB, 0x1DAA1AC },
+    { "7.20",  0x1B09215, 0x1DAA1A9, 0x1DAA1AB, 0x1DAA1AC },
+    { "7.40",  0x1B15FFC, 0x1DB61A9, 0x1DB61AB, 0x1DB61AC },
+    { "7.60",  0x1B1A3A7, 0x1DBA1A9, 0x1DBA1AB, 0x1DBA1AC },
+    { "7.61",  0x1B1A703, 0x1DBA1A9, 0x1DBA1AB, 0x1DBA1AC },
     /* 8.x */
-    { "8.00",  0x1B81210, 0x1E324D9, 0, 0 },
-    { "8.20",  0x1B8EFD9, 0x1E3E4D9, 0, 0 },
-    { "8.40",  0x1B8E90E, 0x1E3E4D9, 0, 0 },
-    { "8.60",  0x1B92E52, 0x1E424D9, 0, 0 },
+    { "8.00",  0x1B81210, 0x1E324D9, 0x1E324DB, 0x1E324DC },
+    { "8.20",  0x1B8EFD9, 0x1E3E4D9, 0x1E3E4DB, 0x1E3E4DC },
+    { "8.40",  0x1B8E90E, 0x1E3E4D9, 0x1E3E4DB, 0x1E3E4DC },
+    { "8.60",  0x1B92E52, 0x1E424D9, 0x1E424DB, 0x1E424DC },
     /* 9.x */
-    { "9.00",  0x1B9FD5D, 0x1F07ECB, 0, 0 },
-    { "9.20",  0x1B9FAF2, 0x1F07ECB, 0, 0 },
-    { "9.40",  0x1BA0192, 0x1F07ECB, 0, 0 },
-    { "9.60",  0x1BA8B55, 0x1F13EEB, 0, 0 },
+    { "9.00",  0x1B9FD5D, 0x1F07ECB, 0x1F07ECD, 0x1F07ECE },
+    { "9.20",  0x1B9FAF2, 0x1F07ECB, 0x1F07ECD, 0x1F07ECE },
+    { "9.40",  0x1BA0192, 0x1F07ECB, 0x1F07ECD, 0x1F07ECE },
+    { "9.60",  0x1BA8B55, 0x1F13EEB, 0x1F13EED, 0x1F13EEE },
     /* 10.x */
-    { "10.00", 0x1BA865F, 0x1F1385D, 0, 0 },
-    { "10.01", 0x1BA83A9, 0x1F1385D, 0, 0 },
-    { "10.20", 0x1BACCDB, 0x1F1B86D, 0, 0 },
-    { "10.40", 0x1BACF9D, 0x1F1B89D, 0, 0 },
-    { "10.60", 0x1BB1272, 0x1F1F89D, 0, 0 },
+    { "10.00", 0x1BA865F, 0x1F1385D, 0x1F1385F, 0x1F13860 },
+    { "10.01", 0x1BA83A9, 0x1F1385D, 0x1F1385F, 0x1F13860 },
+    { "10.20", 0x1BACCDB, 0x1F1B86D, 0x1F1B86F, 0x1F1B870 },
+    { "10.40", 0x1BACF9D, 0x1F1B89D, 0x1F1B89F, 0x1F1B8A0 },
+    { "10.60", 0x1BB1272, 0x1F1F89D, 0x1F1F89F, 0x1F1F8A0 },
     /* 11.x */
-    { "11.00", 0x1C3565C, 0x1FAFEEF, 0, 0 },
-    { "11.20", 0x1C35A63, 0x1FB3EEF, 0, 0 },
-    { "11.40", 0x1C3592F, 0x1FB3EEF, 0, 0 },
-    { "11.60", 0x1C3E7BB, 0x1FBBEEF, 0, 0 },
+    { "11.00", 0x1C3565C, 0x1FAFEEF, 0x1FAFEF1, 0x1FAFEF2 },
+    { "11.20", 0x1C35A63, 0x1FB3EEF, 0x1FB3EF1, 0x1FB3EF2 },
+    { "11.40", 0x1C3592F, 0x1FB3EEF, 0x1FB3EF1, 0x1FB3EF2 },
+    { "11.60", 0x1C3E7BB, 0x1FBBEEF, 0x1FBBEF1, 0x1FBBEF2 },
     /* 12.x */
-    { "12.00", 0x1C56C52, 0x1FD804F, 0, 0 },
-    { "12.02", 0x1C56FF4, 0x1FD804F, 0, 0 },
-    { "12.20", 0x1C56D9E, 0x1FD804F, 0, 0 },
-    { "12.40", 0x1C56EE7, 0x1FD804F, 0, 0 },
-    { "12.60", 0x1C5FF95, 0x1FE008F, 0, 0 },
-    { "12.70", 0x1C5FEA1, 0x1FE008F, 0, 0 },
+    { "12.00", 0x1C56C52, 0x1FD804F, 0x1FD8051, 0x1FD8052 },
+    { "12.02", 0x1C56FF4, 0x1FD804F, 0x1FD8051, 0x1FD8052 },
+    { "12.20", 0x1C56D9E, 0x1FD804F, 0x1FD8051, 0x1FD8052 },
+    { "12.40", 0x1C56EE7, 0x1FD804F, 0x1FD8051, 0x1FD8052 },
+    { "12.60", 0x1C5FF95, 0x1FE008F, 0x1FE0091, 0x1FE0092 },
+    { "12.70", 0x1C5FEA1, 0x1FE008F, 0x1FE0091, 0x1FE0092 },
     /* 13.x */
-    { "13.00", 0x1D58BFE, 0x20E811F, 0, 0 },
-    { "13.20", 0x1D61847, 0x20F411F, 0, 0 },
-    { "13.60", 0x1D61930, 0x20F411F, 0, 0 },
+    { "13.00", 0x1D58BFE, 0x20E811F, 0x20E8121, 0x20E8122 },
+    { "13.20", 0x1D61847, 0x20F411F, 0x20F4121, 0x20F4122 },
+    { "13.60", 0x1D61930, 0x20F411F, 0x20F4121, 0x20F4122 },
 };
 
 #define FW_TABLE_SIZE (sizeof(fw_table) / sizeof(fw_table[0]))
@@ -153,32 +154,40 @@ find_shellcore_pid(pid_t *out)
 }
 
 static int
-set_byte(pid_t pid, uintptr_t addr, const char *label)
+set_byte_val(pid_t pid, uintptr_t addr, const char *label, uint8_t val)
 {
     uint8_t cur = 0xFF;
     mdbg_copyout(pid, (intptr_t)addr, &cur, 1);
-    if (cur == 0x01) {
-        printf("  %s: already set\n", label);
+    if (cur == val) {
+        printf("  %s: already 0x%02x\n", label, val);
         return 0;
     }
 
-    uint8_t one = 0x01;
-    if (kernel_proc_copyin(pid, &one, (intptr_t)addr, 1) != 0) {
+    if (kernel_proc_copyin(pid, &val, (intptr_t)addr, 1) != 0) {
         printf("  %s: WRITE FAILED\n", label);
         return -1;
     }
 
     uint8_t rb = 0xFF;
     mdbg_copyout(pid, (intptr_t)addr, &rb, 1);
-    if (rb != 0x01) {
+    if (rb != val) {
         printf("  %s: readback mismatch (0x%02x)\n", label, rb);
         return -1;
     }
 
-    printf("  %s: OK\n", label);
+    printf("  %s: OK (0x%02x)\n", label, val);
     return 0;
 }
 
+#ifndef DISMISS_PROBE_ONLY
+static int
+set_byte(pid_t pid, uintptr_t addr, const char *label)
+{
+    return set_byte_val(pid, addr, label, 0x01);
+}
+#endif
+
+#if !defined(DISMISS_BYPASS_ONLY) && !defined(DISMISS_PROBE_ONLY)
 /* Same kernel_proc_copyin path as the three bypass gates (Gl0ttis style). */
 static int
 apply_dialog_auto_dismiss(pid_t pid, uintptr_t mb, const struct fw_entry *fw)
@@ -187,14 +196,39 @@ apply_dialog_auto_dismiss(pid_t pid, uintptr_t mb, const struct fw_entry *fw)
 
     if (!fw)
         return 0;
+#if defined(DISMISS_DEV_SINGLE_SLOT)
+    if (fw->gate1 != 0) {
+        char lbl[72];
+        snprintf(lbl, sizeof(lbl), "DEV single gate1+%d (only dismiss try)",
+                 DISMISS_DEV_SINGLE_SLOT);
+        err |= set_byte(pid, mb + fw->gate1 + DISMISS_DEV_SINGLE_SLOT, lbl);
+    }
+#elif defined(DISMISS_DEV_SLOT1) && defined(DISMISS_DEV_SLOT2)
+    if (fw->gate1 != 0) {
+        err |= set_byte(pid, mb + fw->gate1 + DISMISS_DEV_SLOT1,
+                        "dev auto-dismiss (1/2)");
+        err |= set_byte(pid, mb + fw->gate1 + DISMISS_DEV_SLOT2,
+                        "dev auto-dismiss (2/2)");
+    }
+#else
     if (fw->dismiss_bss != 0)
         err |= set_byte(pid, mb + fw->dismiss_bss,
                         "auto-dismiss pairing dialog (1/2)");
     if (fw->dismiss_bss2 != 0)
         err |= set_byte(pid, mb + fw->dismiss_bss2,
                         "auto-dismiss pairing dialog (2/2)");
+#endif
+#ifdef LUCKFOX_DISMISS_WIDE
+    if (fw->gate1 != 0) {
+        err |= set_byte(pid, mb + fw->gate1 + 10,
+                        "auto-dismiss pairing dialog (3/4)");
+        err |= set_byte(pid, mb + fw->gate1 + 11,
+                        "auto-dismiss pairing dialog (4/4)");
+    }
+#endif
     return err != 0 ? -1 : 0;
 }
+#endif /* !DISMISS_BYPASS_ONLY && !DISMISS_PROBE_ONLY */
 
 static const struct fw_entry *
 detect_firmware(pid_t pid, uintptr_t mb)
@@ -244,22 +278,65 @@ main(void)
     }
     printf("firmware %s detected\n\n", fw->version);
 
+#ifdef DISMISS_PROBE_ONLY
+#ifndef PROBE_WRITE_VAL
+#define PROBE_WRITE_VAL 0x01
+#endif
+    {
+        int perror = 0;
+        char lbl[96];
+#if defined(DISMISS_PROBE_PAIR_A) && defined(DISMISS_PROBE_PAIR_B)
+        snprintf(lbl, sizeof(lbl), "PROBE gate1+%d (0x%02x)",
+                 DISMISS_PROBE_PAIR_A, (unsigned)PROBE_WRITE_VAL);
+        perror |= set_byte_val(pid,
+            (uintptr_t)mb + fw->gate1 + DISMISS_PROBE_PAIR_A, lbl, PROBE_WRITE_VAL);
+        snprintf(lbl, sizeof(lbl), "PROBE gate1+%d (0x%02x)",
+                 DISMISS_PROBE_PAIR_B, (unsigned)PROBE_WRITE_VAL);
+        perror |= set_byte_val(pid,
+            (uintptr_t)mb + fw->gate1 + DISMISS_PROBE_PAIR_B, lbl, PROBE_WRITE_VAL);
+        printf("\n=== DISMISS PROBE pair +%d,+%d val=0x%02x ===\n",
+               DISMISS_PROBE_PAIR_A, DISMISS_PROBE_PAIR_B,
+               (unsigned)PROBE_WRITE_VAL);
+#elif defined(DISMISS_DEV_SINGLE_SLOT)
+        snprintf(lbl, sizeof(lbl), "PROBE gate1+%d (0x%02x)",
+                 DISMISS_DEV_SINGLE_SLOT, (unsigned)PROBE_WRITE_VAL);
+        perror = set_byte_val(pid,
+            (uintptr_t)mb + fw->gate1 + DISMISS_DEV_SINGLE_SLOT, lbl,
+            PROBE_WRITE_VAL);
+        printf("\n=== DISMISS PROBE slot %d val=0x%02x ===\n",
+               DISMISS_DEV_SINGLE_SLOT, (unsigned)PROBE_WRITE_VAL);
+#else
+#error DISMISS_PROBE_ONLY needs DISMISS_DEV_SINGLE_SLOT or DISMISS_PROBE_PAIR_A/B
+#endif
+        puts(perror ? "PROBE FAILED" : "PROBE OK — check both pairing OK screens");
+        return perror ? 1 : 0;
+    }
+#endif
+
+#ifndef DISMISS_PROBE_ONLY
     uint64_t gate1 = fw->gate1;
     uint64_t emu   = gate1 + 1;
     uint64_t gate2 = gate1 + 7;
 
     int err = 0;
+    /* EMU before shutdown gate — pairing check may run while modal is up */
+    err |= set_byte(pid, (uintptr_t)mb + emu,   "EMU flag (pairing emulation)");
     err |= set_byte(pid, (uintptr_t)mb + gate1, "skip gate 1 (shutdownDdd)");
     err |= set_byte(pid, (uintptr_t)mb + gate2, "skip gate 2 (pairing cancel)");
-    err |= set_byte(pid, (uintptr_t)mb + emu,   "EMU flag (pairing emulation)");
 
     if (err) {
         puts("\nFAILED: one or more writes did not succeed");
         return 1;
     }
 
+#ifndef DISMISS_BYPASS_ONLY
     if (apply_dialog_auto_dismiss(pid, (uintptr_t)mb, fw) != 0)
         err = 1;
+
+    /* Second pass: full-screen pairing modals often appear after gate writes */
+    if ((fw->dismiss_bss != 0 || fw->dismiss_bss2 != 0) && !err)
+        err |= apply_dialog_auto_dismiss(pid, (uintptr_t)mb, fw);
+#endif
 
     puts("\nSUCCESS: DDD bypass active");
     if ((fw->dismiss_bss != 0 || fw->dismiss_bss2 != 0) && !err)
@@ -270,4 +347,7 @@ main(void)
     notify("DDD bypass: active");
 #endif
     return err ? 1 : 0;
+#else
+    return 0;
+#endif /* !DISMISS_PROBE_ONLY */
 }

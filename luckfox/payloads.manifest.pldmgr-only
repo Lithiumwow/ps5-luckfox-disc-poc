@@ -1,0 +1,2 @@
+# CHAIN=1 — after Relapse, elfldr :9021 receives Payload Manager only (no DDD bypass).
+payloads/pldmgr_v0.6.6.elf

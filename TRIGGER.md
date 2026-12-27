@@ -22,7 +22,7 @@ Blu-Point only starts on a **fresh DHCPv6 Solicit**. That is not the same as “
 On the Luckfox (ADB):
 
 ```bash
-adb shell sh /opt/ps5-disc-fix/status.sh
+adb shell sh /oem/ps5-disc-fix/status.sh
 # or
 adb shell tail -f /oem/ps5-disc-fix.log
 ```

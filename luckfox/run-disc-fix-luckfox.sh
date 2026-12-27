@@ -1,13 +1,15 @@
 #!/bin/sh
 # PS5 standalone Ethernet on Luckfox Pico Plus (eth0 -> PS5)
-DIR=/opt/ps5-disc-fix
+DIR=/oem/ps5-disc-fix
 CONF="${DIR}/luckfox.conf"
 [ -f "${CONF}" ] && . "${CONF}"
 
 IFACE="${IFACE:-eth0}"
 PS5_IP="${PS5_IP:-10.77.0.2}"
 HOST_IP="${HOST_IP:-10.77.0.1}"
-FW="${FW:-9.60}"
+FW="${FW:-auto}"
+FW_FALLBACK="${FW_FALLBACK:-9.60}"
+export BLUPOINT_FW_FALLBACK="${FW_FALLBACK}"
 MAC="${PS5_MAC:-${MAC:-}}"
 SOLICIT_ATTEMPTS="${SOLICIT_ATTEMPTS:-180}"
 SOLICIT_TIMEOUT="${SOLICIT_TIMEOUT:-20}"
@@ -47,7 +49,19 @@ if [ -z "${MAC}" ] && [ "${ALWAYS_ON}" != "1" ]; then
 fi
 
 cd "${DIR}"
-echo "Chain: Blu-Point Relapse (jailbreak) -> ps5-ddd-bypass.elf -> pldmgr on :9021" >&2
+CHAIN="${CHAIN:-2}"
+case "${CHAIN}" in
+	1)
+		MANIFEST_FILE="${MANIFEST_FILE:-payloads.manifest.pldmgr-only}"
+		SKIP_DDD=1
+		echo "Chain: Blu-Point Relapse -> Payload Manager (:9021) only [CHAIN=1]" >&2
+		;;
+	2|*)
+		MANIFEST_FILE="${MANIFEST_FILE:-payloads.manifest.ddd-pldmgr}"
+		SKIP_DDD=0
+		echo "Chain: Blu-Point Relapse -> ps5-ddd-bypass.elf -> pldmgr [CHAIN=2]" >&2
+		;;
+esac
 
 MAC_ARGS=
 [ -n "${MAC}" ] && MAC_ARGS="--mac ${MAC}"
@@ -57,13 +71,26 @@ if [ "${ALWAYS_ON}" = "1" ]; then
 	export BLUPOINT_SOLICIT_ATTEMPTS="${SOLICIT_ATTEMPTS:-180}"
 	export BLUPOINT_SOLICIT_TIMEOUT="${SOLICIT_TIMEOUT:-20}"
 fi
+DDD_REPEAT="${DDD_REPEAT:-0}"
+DELAY_MANIFEST="${DELAY_MANIFEST:-0}"
+if [ "${SKIP_DDD}" = "0" ]; then
+	DDD_REPEAT="${DDD_REPEAT:-1}"
+	DELAY_MANIFEST="${DELAY_MANIFEST:-20}"
+fi
+
+SKIP_DDD_ARGS=
+[ "${SKIP_DDD}" = "1" ] && SKIP_DDD_ARGS="--skip-ddd"
+
 exec python3 -B "${DIR}/fix-disc-drive.py" \
   --iface "${IFACE}" \
   --ps5-ip "${PS5_IP}" \
   --firmware "${FW}" \
   --s2-wait "${S2_WAIT:-300}" \
-  --manifest payloads.manifest \
+  --manifest "${MANIFEST_FILE}" \
+  --ddd-repeat "${DDD_REPEAT}" \
+  --delay-manifest "${DELAY_MANIFEST}" \
   --no-prompt \
+  ${SKIP_DDD_ARGS} \
   ${MAC_ARGS} \
   ${ALWAYS_ARGS} \
   "$@"

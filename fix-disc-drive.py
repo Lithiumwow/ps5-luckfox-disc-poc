@@ -14,19 +14,26 @@ import threading
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-EXPLOIT = os.path.join(HERE, "blu-point", "exploit.py")
+BLUPOINT = os.path.join(HERE, "blu-point")
+if BLUPOINT not in sys.path:
+    sys.path.insert(0, BLUPOINT)
+from ps5_firmware import (  # noqa: E402
+    detect_firmware as discover_ps5_firmware,
+    normalize_firmware,
+    relapse_firmware_list,
+    validate_relapse_firmware,
+)
+
+EXPLOIT = os.path.join(BLUPOINT, "exploit.py")
 BYPASS = os.path.join(HERE, "ps5-ddd-bypass", "ps5-ddd-bypass.elf")
 DDD_AUTO_DISMISS_CANDIDATES = (
     "payloads/ddd-auto-dismiss.elf",
     "luckfox/payloads/ddd-auto-dismiss.elf",
 )
 LOADER_PORT = 9021
-DISCOVERY_PORT = 9302
 HOST_LL = "fe80::1"
-FIRMWARES = (
-    "7.00 7.01 7.20 7.40 7.60 7.61 8.00 8.20 8.40 8.60 9.00 9.20 9.40 9.60 10.00 10.01 10.20 10.40 10.60 "
-    "11.00 11.20 11.40 11.60 12.00 12.02 12.20 12.40 12.60 12.70 13.00 13.20 13.60"
-).split()
+# Same firmware keys as blu-point/offsets.py (SCENET ∩ KERNEL) — used by exploit.py --firmware
+FIRMWARES = relapse_firmware_list()
 STAGES = (
     ("Solicit from", 25, "stage1"),
     ("GOT-leak REQUEST", 45, "leak"),
@@ -150,15 +157,27 @@ class LinuxNetwork:
                 return True
         return self._link_local_present(iface)
 
-    def ensure_ipv6(self):
-        if os.path.isfile("/proc/net/if_inet6"):
+    def ipv6_knob_ready(self, iface):
+        return os.path.isfile(self.knob(iface, "accept_ra"))
+
+    def ensure_ipv6(self, iface):
+        if self.ipv6_knob_ready(iface):
             return
         ko = "/oem/usr/ko/ipv6.ko"
         if os.path.isfile(ko):
             subprocess.run(["insmod", ko], stderr=subprocess.DEVNULL)
+        for _ in range(25):
+            if self.ipv6_knob_ready(iface):
+                return
+            time.sleep(0.1)
+        raise Failed(
+            "IPv6 is not available on %s (missing %s). "
+            "On Luckfox run: insmod /oem/usr/ko/ipv6.ko and /etc/init.d/S98ps5-disc-fix-ipv6 start"
+            % (iface, self.knob(iface, "accept_ra"))
+        )
 
     def prepare(self, iface):
-        self.ensure_ipv6()
+        self.ensure_ipv6(iface)
         subprocess.run(["ip", "link", "set", iface, "up"], stderr=subprocess.DEVNULL)
         if not self.wait_carrier(iface):
             raise Failed(
@@ -172,7 +191,9 @@ class LinuxNetwork:
             with open(path) as f:
                 self.saved[name] = f.read().strip()
         for name in self.saved:
-            self.write(iface, name, "0")
+            path = self.knob(iface, name)
+            if os.path.isfile(path):
+                self.write(iface, name, "0")
         self.added = self.add_host_link_local(iface)
         if not self.added:
             raise Failed(
@@ -281,18 +302,41 @@ def mac_address(text):
     return text
 
 
-def detect_firmware(ip):
-    request = b"SRCH * HTTP/1.1\ndevice-discovery-protocol-version:00030010\n"
-    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
-        s.settimeout(1)
-        for _ in range(2):
-            try:
-                s.sendto(request, (ip, DISCOVERY_PORT))
-                found = re.search(rb"system-version:(\d{2})(\d{2})\d{4}", s.recv(2048))
-            except OSError:
-                continue
-            return "%d.%s" % (int(found[1]), found[2].decode()) if found else ""
-    return ""
+def resolve_firmware(requested, ps5_ip):
+    """Explicit FW, or UDP discovery (PS5-Tools / netinfo), validated against blu-point offsets."""
+    if requested and requested.lower() != "auto":
+        try:
+            ver = validate_relapse_firmware(requested)
+        except ValueError as error:
+            raise Failed(str(error)) from error
+        return ver
+    print(
+        "Detecting PS5 firmware (device-discovery UDP 9302, same as PS5-Tools netinfo)...",
+        flush=True,
+    )
+    detected = discover_ps5_firmware(ps5_ip)
+    if detected:
+        print("Detected firmware: %s (blu-point Relapse offsets OK)" % detected, flush=True)
+        print("@@STATUS firmware_detected %s" % detected, flush=True)
+        return detected
+    fallback = normalize_firmware(
+        os.environ.get("BLUPOINT_FW_FALLBACK", os.environ.get("FW_FALLBACK", "9.60"))
+    )
+    if fallback and fallback.lower() != "auto":
+        try:
+            ver = validate_relapse_firmware(fallback)
+        except ValueError as error:
+            raise Failed(str(error)) from error
+        print(
+            "Firmware discovery failed (is the PS5 on?). Using FW_FALLBACK=%s."
+            % ver,
+            flush=True,
+        )
+        print("@@STATUS firmware_fallback %s" % ver, flush=True)
+        return ver
+    raise Failed(
+        "Could not detect PS5 firmware. Power the PS5 on, or set FW_FALLBACK in luckfox.conf."
+    )
 
 
 def netinfo(net, iface, ps5_ip, mac):
@@ -307,7 +351,7 @@ def netinfo(net, iface, ps5_ip, mac):
         "ps5_ip": ps5_ip,
         "ps5_mac": mac,
         "ps5_ll": link_local(mac) if mac else "",
-        "firmware": detect_firmware(ps5_ip),
+        "firmware": discover_ps5_firmware(ps5_ip) or None,
         "rights": net.rights(),
         "firmwares": FIRMWARES,
         "recommended": {"ip": ps5_ip, "subnet_mask": mask, "gateway": gateway, "dns": "keep your current values"},
@@ -348,6 +392,8 @@ class Fix:
             "--payload", "relapse", "--s2-wait", str(a.s2_wait), "--skip-stage1-reply", "--fire-on-request",
             "--ra-dest", ps5_ll, "--ra-dest-mac", mac,
         ]
+        if getattr(a, "ifindex", None):
+            command.extend(["--ifindex", str(a.ifindex)])
         env = dict(
             os.environ,
             BLUPOINT_S2LOG=os.devnull,
@@ -437,6 +483,7 @@ class Fix:
         self.connect().close()
         self.progress(95, "sending")
         manifest = self.manifest_paths()
+        skip_ddd = bool(getattr(self.args, "skip_ddd", False))
         ddd = BYPASS
         skip = set()
         if manifest:
@@ -445,21 +492,42 @@ class Fix:
                     ddd = p
                     skip.add(p)
                     break
-        print("Sending the disc-drive bypass payload...", flush=True)
-        self.send_elf_file(ddd, "ps5-ddd-bypass.elf")
-        dismiss = self.ddd_auto_dismiss_elf()
-        if dismiss:
-            skip.add(dismiss)
-            print("Sending pairing-dialog auto-dismiss payload...", flush=True)
-            time.sleep(1.5)
-            self.send_elf_file(dismiss, "ddd-auto-dismiss.elf")
-            print("@@STATUS ddd_auto_dismiss_sent", flush=True)
+        repeat = max(0, int(getattr(self.args, "ddd_repeat", 0) or 0))
+        manifest_delay = float(getattr(self.args, "delay_manifest", 0) or 0)
+        if skip_ddd:
+            print("CHAIN=1: skipping ps5-ddd-bypass (Relapse + manifest ELFs only).", flush=True)
+            print("@@STATUS skip_ddd", flush=True)
         else:
+            print("Sending the disc-drive bypass payload...", flush=True)
+            self.send_elf_file(ddd, "ps5-ddd-bypass.elf")
+            for n in range(repeat):
+                time.sleep(2.5)
+                print(
+                    "Re-sending DDD bypass (%d/%d) — pairing modals may already be visible..."
+                    % (n + 1, repeat),
+                    flush=True,
+                )
+                self.send_elf_file(ddd, "ps5-ddd-bypass.elf")
+            dismiss = self.ddd_auto_dismiss_elf()
+            if dismiss:
+                skip.add(dismiss)
+                print("Sending pairing-dialog auto-dismiss payload...", flush=True)
+                time.sleep(1.5)
+                self.send_elf_file(dismiss, "ddd-auto-dismiss.elf")
+                print("@@STATUS ddd_auto_dismiss_sent", flush=True)
+            else:
+                print(
+                    "@@STATUS ddd_bypass_ok_ui_manual — bypass flags OK; press Cross on EACH pairing "
+                    "screen (auto-dismiss offsets not solved yet). See DDD-AUTO-DISMISS.md.",
+                    flush=True,
+                )
+        if manifest_delay > 0:
             print(
-                "@@STATUS ddd_sent_manual_ok — dismiss Register disc drive on PS5 (Cross). "
-                "See DDD-AUTO-DISMISS.md for auto-close status.",
+                "Waiting %.0fs before Payload Manager ELFs (modals block toasts until dismissed)..."
+                % manifest_delay,
                 flush=True,
             )
+            time.sleep(manifest_delay)
         for p in manifest:
             if p in skip:
                 continue
@@ -484,7 +552,7 @@ class Fix:
                 print(
                     "Listener is live.\n"
                     "Trigger (pick one): full PS5 power-off then power on with this running; "
-                    "or Settings → Network → disconnect wired / connect again.\n"
+                    "or Settings > Network > disconnect wired / connect again.\n"
                     "Do not rely on 'Test Internet' alone if the console already has a lease — "
                     "that often sends Renew/Rebind, not Solicit.\n",
                     flush=True,
@@ -500,8 +568,11 @@ class Fix:
             self.net.restore(iface)
         self.progress(100, "done")
         print("@@STATUS chain_complete", flush=True)
-        print("Bypass sent. On the PS5, dismiss the disc message with the controller. The disc then mounts.")
-        print("A full power-off clears the bypass; run this again when you need it.", flush=True)
+        if getattr(self.args, "skip_ddd", False):
+            print("Payload chain sent (no DDD bypass). Power-off clears jailbreak; run again when needed.", flush=True)
+        else:
+            print("Bypass sent. On the PS5, dismiss the disc message with the controller. The disc then mounts.")
+            print("A full power-off clears the bypass; run this again when you need it.", flush=True)
 
 
 def parser():
@@ -511,8 +582,15 @@ def parser():
     )
     p.add_argument("--ps5-ip", required=True, type=ipv4, help="the PS5's IPv4 address (the manual IP set below)")
     p.add_argument("--iface", default="", help="network interface on the PS5's network (default: the one with the default route)")
+    p.add_argument("--ifindex", type=int, default=None, metavar="N",
+                   help="Windows: adapter index from Get-NetAdapter (use with --iface WiFi)")
     p.add_argument("--mac", type=mac_address, help="the PS5's MAC address (default: detected while the PS5 is on)")
-    p.add_argument("--firmware", default="13.20", help="PS5 firmware (default: 13.20). Supported: " + ", ".join(FIRMWARES))
+    p.add_argument(
+        "--firmware",
+        default="13.20",
+        help="PS5 firmware, or auto to detect via UDP discovery (Luckfox: FW=auto). Supported: "
+        + ", ".join(FIRMWARES),
+    )
     p.add_argument("--s2-wait", type=int, default=120, help="stage-2 listen window in seconds (default: 120)")
     p.add_argument("--netinfo", action="store_true", help="print the network values for the PS5 as JSON and exit")
     p.add_argument("--no-prompt", action="store_true", help="never ask, print progress lines for an app")
@@ -541,6 +619,25 @@ def parser():
         default=15,
         help="seconds to wait after a successful run before listening again (default: 15)",
     )
+    p.add_argument(
+        "--ddd-repeat",
+        type=int,
+        default=0,
+        metavar="N",
+        help="after the first DDD ELF, re-send it N times (2.5s apart) while pairing UI may be up",
+    )
+    p.add_argument(
+        "--delay-manifest",
+        type=float,
+        default=0,
+        metavar="SEC",
+        help="pause before manifest ELFs (e.g. pldmgr) so pairing modals are not buried under toasts",
+    )
+    p.add_argument(
+        "--skip-ddd",
+        action="store_true",
+        help="after Relapse: do not send ps5-ddd-bypass.elf (CHAIN=1 / Payload Manager only)",
+    )
     return p
 
 
@@ -554,9 +651,12 @@ def main():
         print(json.dumps(netinfo(net, iface, args.ps5_ip, args.mac or net.mac(args.ps5_ip)), separators=(",", ":")))
         return 0
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
-    if args.firmware not in FIRMWARES:
-        print("Firmware %s is not supported. Supported: %s" % (args.firmware, ", ".join(FIRMWARES)), file=sys.stderr)
-        return 1
+    if args.firmware.lower() != "auto":
+        try:
+            validate_relapse_firmware(args.firmware)
+        except ValueError as error:
+            print(error, file=sys.stderr)
+            return 1
     if not net.privileged():
         print("Raw network access needs administrator rights. Run this as root or administrator.", file=sys.stderr)
         return 1
@@ -574,7 +674,13 @@ def main():
                     time.sleep(5)
                     continue
                 raise Failed("Could not detect the PS5's MAC address. Turn the PS5 on, or pass --mac.")
-            fix.run(iface, mac)
+            run_fw = resolve_firmware(args.firmware, args.ps5_ip)
+            saved_fw = args.firmware
+            args.firmware = run_fw
+            try:
+                fix.run(iface, mac)
+            finally:
+                args.firmware = saved_fw
         except Cancelled:
             print("Stopped.", flush=True)
             return 130
@@ -586,6 +692,15 @@ def main():
             if not args.always_on:
                 return 1
             print("Always-on: retry in %ds..." % args.always_on_retry, flush=True)
+            time.sleep(args.always_on_retry)
+            continue
+        except Exception:
+            import traceback
+
+            traceback.print_exc()
+            if not args.always_on:
+                return 1
+            print("Always-on: unexpected error — retry in %ds..." % args.always_on_retry, flush=True)
             time.sleep(args.always_on_retry)
             continue
         if not args.always_on:

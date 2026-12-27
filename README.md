@@ -5,7 +5,19 @@ Proof of concept: **Luckfox Pico Plus** on Ethernet acts as an always-on host fo
 **Relapse (Blu-Point)** → **ps5-ddd-bypass** → **Payload Manager** (`pldmgr` on `:9021`).
 
 Board: Luckfox Pico Plus, factory Buildroot with ADB (RV1103, `eth0`).  
-Console: PS5 **7.00–13.60** (PoC exercised on **9.60**). Not for 14.42+ (Blu-Point patched).
+Console: PS5 **7.00–13.60** (PoC exercised on **9.60**). Not for 14.42+ (Blu-Point patched).  
+Luckfox default **`FW=auto`** (UDP discovery); see **`FW_FALLBACK`** in `luckfox/luckfox.conf`.
+
+## Post-jailbreak chain (Luckfox)
+
+Set **`CHAIN`** in `luckfox/luckfox.conf` before push:
+
+| Option | `CHAIN` | After Relapse |
+|--------|---------|----------------|
+| **1** | `1` | Payload Manager only |
+| **2** | `2` | `ps5-ddd-bypass.elf` + Payload Manager (disc fix) |
+
+Details: **[luckfox/CHAINS.md](luckfox/CHAINS.md)**.
 
 ## Wiring
 
@@ -17,17 +29,32 @@ With the listener running, **power-cycle the PS5** or **disconnect/reconnect wir
 
 Pairing dialog: still **manual Cross** until Gl0ttis ships auto-close ([issue #1](https://github.com/Gl0ttis/ps5-ddd-bypass/issues/1)) or you add `payloads/ddd-auto-dismiss.elf` — see `DDD-AUTO-DISMISS.md`.
 
+## Luckfox setup (flash, IP, restart)
+
+Full steps: **[luckfox/SETUP-LUCKFOX-PICO.md](luckfox/SETUP-LUCKFOX-PICO.md)** — SocToolKit flash, `luckfox.conf` (`HOST_IP` / `PS5_IP`), PS5 manual gateway, restart.
+
+Quick helpers (USB ADB, normal boot):
+
+```powershell
+.\luckfox\set-network-adb.ps1 -HostIp 10.77.0.1 -Ps5Ip 10.77.0.2 -Firmware 9.60
+.\luckfox\restart-disc-fix-adb.ps1
+```
+
+## Wi‑Fi dev (dismiss tuning before Luckfox)
+
+Run Relapse from your **PC on Wi‑Fi** to try `gate1+N` dismiss offsets without flashing the board: **[dev/DEV-WIFI.md](dev/DEV-WIFI.md)**.
+
 ## PC deploy (one time)
 
 ```powershell
 adb devices
-.\luckfox\push-disc-fix-adb.ps1    # installs /opt/ps5-disc-fix + init.d autostart
+.\luckfox\push-disc-fix-adb.ps1    # installs /oem/ps5-disc-fix + init.d autostart
 .\luckfox\verify-disc-fix.ps1      # must pass before you rely on it
 ```
 
 Autostart: waits for `eth0` link, loads `ipv6.ko`, keeps static **10.77.0.1**, runs `fix-disc-drive.py --always-on`.
 
-Log: `/oem/ps5-disc-fix.log` — status: `adb shell sh /opt/ps5-disc-fix/status.sh`
+Log: `/oem/ps5-disc-fix.log` — status: `adb shell sh /oem/ps5-disc-fix/status.sh`
 
 ## Credits
 

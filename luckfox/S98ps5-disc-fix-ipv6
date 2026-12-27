@@ -1,6 +1,6 @@
 #!/bin/sh
 # IPv6 + static eth0 before PS5 disc-fix (factory image runs udhcpc on eth0).
-GUARD=/opt/ps5-disc-fix/eth0-ps5-guard.sh
+GUARD=/oem/ps5-disc-fix/eth0-ps5-guard.sh
 case "$1" in
 start)
 	[ -x "${GUARD}" ] && "${GUARD}"

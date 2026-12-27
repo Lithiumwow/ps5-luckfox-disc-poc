@@ -55,8 +55,8 @@ if (-not $dev) {
 }
 
 Write-Host "`n=== PS5 disc-fix ON-DEVICE preflight (ADB) ===`n"
-adb push (Join-Path $Here 'verify-on-device.sh') /opt/ps5-disc-fix/verify-on-device.sh | Out-Null
-$onDevice = adb shell "sed -i 's/\r$//' /opt/ps5-disc-fix/verify-on-device.sh; chmod +x /opt/ps5-disc-fix/verify-on-device.sh; sh /opt/ps5-disc-fix/verify-on-device.sh" 2>&1 | Out-String
+adb push (Join-Path $Here 'verify-on-device.sh') /oem/ps5-disc-fix/verify-on-device.sh | Out-Null
+$onDevice = adb shell "chmod +x /oem/ps5-disc-fix/verify-on-device.sh; sh /oem/ps5-disc-fix/verify-on-device.sh" 2>&1 | Out-String
 Write-Host $onDevice
 if ($onDevice -match '\[FAIL\]') { $fail++ }
 

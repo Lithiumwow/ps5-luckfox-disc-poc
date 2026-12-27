@@ -3,7 +3,10 @@
 LOG="${LOG:-/oem/ps5-disc-fix.log}"
 [ -f "${LOG}" ] || { echo "NO_LOG"; exit 1; }
 TAIL="$(tail -n 120 "${LOG}" 2>/dev/null)"
-echo "${TAIL}" | grep -q '@@STATUS chain_complete\|discfix.progress.done' && { echo "COMPLETE — jailbreak + DDD + payloads sent; dismiss pairing dialog on PS5"; exit 0; }
+echo "${TAIL}" | grep -q '@@STATUS chain_complete\|discfix.progress.done' && {
+	echo "COMPLETE — jailbreak + DDD (+ gate1+8/+9 dismiss) sent; if pairing UI remains, Cross x2 on PS5"
+	exit 0
+}
 echo "${TAIL}" | grep -q '@@STATUS jailbroken\|RELAPSE: DONE' && { echo "JAILBROKEN — sending ELFs (or check log if stuck)"; exit 0; }
 echo "${TAIL}" | grep -q '@@STATUS solicit_seen\|Solicit from' && { echo "IN_PROGRESS — exploit saw DHCPv6 Solicit"; exit 0; }
 echo "${TAIL}" | grep -q 'discfix.progress.failed\|ASLR bypass failed' && { echo "FAILED — see tail of ${LOG}"; exit 1; }

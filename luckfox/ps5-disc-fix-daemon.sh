@@ -1,6 +1,6 @@
 #!/bin/sh
 # Always-on: keep eth0 up and run fix-disc-drive --always-on (Andrew-dll / lzq style).
-DIR=/opt/ps5-disc-fix
+DIR=/oem/ps5-disc-fix
 CONF="${DIR}/luckfox.conf"
 [ -f "${CONF}" ] && . "${CONF}"
 

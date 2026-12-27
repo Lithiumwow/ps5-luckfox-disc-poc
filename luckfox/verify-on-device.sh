@@ -2,7 +2,7 @@
 # Run on Luckfox (root). Exit 0 only if all REQUIRED checks pass.
 # Usage: adb shell 'sh /opt/ps5-disc-fix/verify-on-device.sh'
 set -e
-DIR=/opt/ps5-disc-fix
+DIR=/oem/ps5-disc-fix
 FAIL=0
 WARN=0
 
