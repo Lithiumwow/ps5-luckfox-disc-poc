@@ -17,15 +17,11 @@ Writes three **SceShellCore `.bss` flags** so pairing checks pass **after** you 
 | `turnOffBdDrive` code patch (dn3305) | **13.60 only** | Still needs manual OK; keeps drive up after OK |
 | Host / Luckfox script | **No** | No UI or controller channel |
 
-## Hook in this repo
+## One ELF (preferred)
 
-If you have a helper ELF (from Gl0ttis or your own build), place it at:
+Edit and rebuild `ps5-ddd-bypass/` in this repo — see `ps5-ddd-bypass/FORK.md`. The fork adds `dismiss_bss` to the firmware table (fourth `.bss` write, same method as the three gates). No second ELF once offsets are known.
 
-`payloads/ddd-auto-dismiss.elf`
-
-`fix-disc-drive.py` sends it **~1.5s after** DDD bypass, **before** pldmgr. Log: `@@STATUS ddd_auto_dismiss_sent`.
-
-Without that file you get `@@STATUS ddd_sent_manual_ok` — one Cross on the pairing screen.
+`fix-disc-drive.py` still supports optional `payloads/ddd-auto-dismiss.elf` only if you keep using the stock Gl0ttis binary without rebuilding.
 
 ## Toasts vs dialog
 
