@@ -1,7 +1,9 @@
-dev/wifi-dev.local.conf
-dev/probe-slot-*.elf
-dev/probe-pair-*.elf
-dev/relapse-wifi-*.log
-dev/test-local.log
+# Local-only workflows (kept on disk, not in the public repo)
+dev/
+ps5-ddd-bypass/tools/
+DDD-AUTO-DISMISS.md
+/TRIGGER.md
+
+# Build artifacts & secrets
 ps5-ddd-bypass/ps5-dismiss-slot.elf
 **/__pycache__/

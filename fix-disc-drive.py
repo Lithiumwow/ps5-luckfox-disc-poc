@@ -518,7 +518,7 @@ class Fix:
             else:
                 print(
                     "@@STATUS ddd_bypass_ok_ui_manual — bypass flags OK; press Cross on EACH pairing "
-                    "screen (auto-dismiss offsets not solved yet). See DDD-AUTO-DISMISS.md.",
+                    "screen (auto-dismiss not available; dismiss pairing with Cross on the controller).",
                     flush=True,
                 )
         if manifest_delay > 0:

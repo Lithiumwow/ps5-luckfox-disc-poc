@@ -45,9 +45,8 @@ If your board already shows up in `adb devices` and `python3` works on-device, *
 From the repo root on **Windows** (PowerShell):
 
 ```powershell
-cd "D:\Playstation5Backportproject\ps5-luckfox-disc-poc"
+cd ps5-luckfox-disc-poc   # repo root after git clone
 
-# Platform-tools on PATH
 adb devices
 
 .\luckfox\push-disc-fix-adb.ps1
@@ -160,7 +159,7 @@ adb shell "ip -4 addr show eth0; cat /sys/class/net/eth0/carrier"
 
 ## 5. Trigger the chain (reminder)
 
-With the daemon running, see **`TRIGGER.md`**: cold-boot PS5 or disconnect/reconnect wired while the log shows `waiting_dhcpv6`.
+With the daemon running, see **`luckfox/TRIGGER.md`**: cold-boot PS5 or disconnect/reconnect wired while the log shows `waiting_dhcpv6`.
 
 ---
 
@@ -171,7 +170,7 @@ With the daemon running, see **`TRIGGER.md`**: cold-boot PS5 or disconnect/recon
 | `adb devices` empty | Normal boot (not Rockusb); USB cable/port; driver |
 | Rockusb only, no ADB | Flash incomplete or wrong image; reflash §1 |
 | `carrier=0` | Cable Luckfox RJ45 ↔ PS5; PS5 powered |
-| Relapse never sees Solicit | PS5 manual IP/gateway; full power cycle; see `TRIGGER.md` |
+| Relapse never sees Solicit | PS5 manual IP/gateway; full power cycle; see `luckfox/TRIGGER.md` |
 | `python3` missing on board | Wrong firmware image for this PoC |
 | `luckfox.conf` or `*.sh` **0 bytes** | Re-run `.\luckfox\push-disc-fix-adb.ps1` — install lives under **`/oem/ps5-disc-fix`** (old `/opt` gets wiped on reboot; never use `sed -i` on device) |
 | Log: `accept_ra` / IPv6 crash | `adb shell insmod /oem/usr/ko/ipv6.ko` then `.\luckfox\restart-disc-fix-adb.ps1` |
