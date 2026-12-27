@@ -19,7 +19,7 @@ Writes three **SceShellCore `.bss` flags** so pairing checks pass **after** you 
 
 ## One ELF (preferred)
 
-Edit and rebuild `ps5-ddd-bypass/` in this repo — see `ps5-ddd-bypass/FORK.md`. The fork adds `dismiss_bss` to the firmware table (fourth `.bss` write, same method as the three gates). No second ELF once offsets are known.
+Edit and rebuild `ps5-ddd-bypass/` in this repo — see `ps5-ddd-bypass/FORK.md`. The fork adds **`dismiss_bss` + `dismiss_bss2`** (register prompt + second pairing screen). Luckfox-built ELF (`VERSION=…-luckfox`) also omits the **“DDD bypass: active”** toast so you are not stuck clearing two modals plus a banner.
 
 `fix-disc-drive.py` still supports optional `payloads/ddd-auto-dismiss.elf` only if you keep using the stock Gl0ttis binary without rebuilding.
 

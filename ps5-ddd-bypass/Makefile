@@ -5,6 +5,9 @@ TARGET  := ps5-ddd-bypass.elf
 SOURCES := src/main.c
 
 CFLAGS := -Wall -Wextra -Werror -O2 -DVERSION=\"$(VERSION)\"
+ifneq ($(findstring luckfox,$(VERSION)),)
+CFLAGS += -DLUCKFOX_NO_SUCCESS_TOAST
+endif
 
 .PHONY: all clean
 

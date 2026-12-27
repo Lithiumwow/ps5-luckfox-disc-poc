@@ -2,9 +2,9 @@
 
 Based on [Gl0ttis/ps5-ddd-bypass](https://github.com/Gl0ttis/ps5-ddd-bypass) (MIT).
 
-**Change:** `fw_entry.dismiss_bss` — optional fourth ShellCore `.bss` byte (same `set_byte` / `kernel_proc_copyin` path as the three bypass flags). When non-zero, written after the EMU flag so **one ELF** can close the pairing UI without a second payload.
+**Change:** `dismiss_bss` + `dismiss_bss2` — two optional ShellCore `.bss` bytes for the register prompt and the follow-up pairing UI (Sony’s two-step flow). Same `set_byte` path as the three bypass gates. Luckfox builds use `VERSION=*-luckfox` which also skips the success toast (`LUCKFOX_NO_SUCCESS_TOAST`).
 
-**Today:** all `dismiss_bss` are `0` (offsets not public). [Gl0ttis #1](https://github.com/Gl0ttis/ps5-ddd-bypass/issues/1) tracks auto-close upstream — merge their offsets into `fw_table[]` when released.
+**Today:** both dismiss slots are `0` on every FW row (offsets not public). Fill **9.60** (or your FW) from RE or [Gl0ttis #1](https://github.com/Gl0ttis/ps5-ddd-bypass/issues/1) when available.
 
 **Build** (Linux + [ps5-payload-sdk](https://github.com/john-tornblom/ps5-payload-sdk)):
 

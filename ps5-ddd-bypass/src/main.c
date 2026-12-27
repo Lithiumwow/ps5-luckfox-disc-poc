@@ -13,8 +13,8 @@
  *   1. Skip gate 1  — shutdownDdd() early-return flag.
  *   2. Skip gate 2  — DDD pairing-cancel handler flag (gate1 + 7).
  *   3. EMU flag     — dddPairingEmu() success flag   (gate1 + 1).
- *   4. (optional)  — pairing-dialog auto-dismiss .bss (per-FW dismiss_bss;
- *                    0 until offsets land from Gl0ttis ps5-ddd-bypass #1).
+ *   4–5. (optional) — two pairing UI .bss dismiss flags (register prompt +
+ *                    confirmation; per-FW dismiss_bss / dismiss_bss2; 0 until RE).
  *
  * The payload auto-detects firmware by checking a signature string at
  * a per-version VA in SceShellCore, then applies the correct offsets.
@@ -48,53 +48,55 @@ struct fw_entry {
     const char *version;
     uint64_t    sig_va;
     uint64_t    gate1;
-    uint64_t    dismiss_bss; /* ShellCore mapbase + offset; 0 = manual Cross */
+    uint64_t    dismiss_bss;  /* register prompt modal */
+    uint64_t    dismiss_bss2; /* secondary pairing UI (e.g. confirmation) */
 };
 
 static const struct fw_entry fw_table[] = {
     /* 7.x */
-    { "7.00",  0x1B09431, 0x1DAA1A9, 0 },
-    { "7.01",  0x1B09941, 0x1DAA1A9, 0 },
-    { "7.20",  0x1B09215, 0x1DAA1A9, 0 },
-    { "7.40",  0x1B15FFC, 0x1DB61A9, 0 },
-    { "7.60",  0x1B1A3A7, 0x1DBA1A9, 0 },
-    { "7.61",  0x1B1A703, 0x1DBA1A9, 0 },
+    { "7.00",  0x1B09431, 0x1DAA1A9, 0, 0 },
+    { "7.01",  0x1B09941, 0x1DAA1A9, 0, 0 },
+    { "7.20",  0x1B09215, 0x1DAA1A9, 0, 0 },
+    { "7.40",  0x1B15FFC, 0x1DB61A9, 0, 0 },
+    { "7.60",  0x1B1A3A7, 0x1DBA1A9, 0, 0 },
+    { "7.61",  0x1B1A703, 0x1DBA1A9, 0, 0 },
     /* 8.x */
-    { "8.00",  0x1B81210, 0x1E324D9, 0 },
-    { "8.20",  0x1B8EFD9, 0x1E3E4D9, 0 },
-    { "8.40",  0x1B8E90E, 0x1E3E4D9, 0 },
-    { "8.60",  0x1B92E52, 0x1E424D9, 0 },
+    { "8.00",  0x1B81210, 0x1E324D9, 0, 0 },
+    { "8.20",  0x1B8EFD9, 0x1E3E4D9, 0, 0 },
+    { "8.40",  0x1B8E90E, 0x1E3E4D9, 0, 0 },
+    { "8.60",  0x1B92E52, 0x1E424D9, 0, 0 },
     /* 9.x */
-    { "9.00",  0x1B9FD5D, 0x1F07ECB, 0 },
-    { "9.20",  0x1B9FAF2, 0x1F07ECB, 0 },
-    { "9.40",  0x1BA0192, 0x1F07ECB, 0 },
-    { "9.60",  0x1BA8B55, 0x1F13EEB, 0 },
+    { "9.00",  0x1B9FD5D, 0x1F07ECB, 0, 0 },
+    { "9.20",  0x1B9FAF2, 0x1F07ECB, 0, 0 },
+    { "9.40",  0x1BA0192, 0x1F07ECB, 0, 0 },
+    { "9.60",  0x1BA8B55, 0x1F13EEB, 0, 0 },
     /* 10.x */
-    { "10.00", 0x1BA865F, 0x1F1385D, 0 },
-    { "10.01", 0x1BA83A9, 0x1F1385D, 0 },
-    { "10.20", 0x1BACCDB, 0x1F1B86D, 0 },
-    { "10.40", 0x1BACF9D, 0x1F1B89D, 0 },
-    { "10.60", 0x1BB1272, 0x1F1F89D, 0 },
+    { "10.00", 0x1BA865F, 0x1F1385D, 0, 0 },
+    { "10.01", 0x1BA83A9, 0x1F1385D, 0, 0 },
+    { "10.20", 0x1BACCDB, 0x1F1B86D, 0, 0 },
+    { "10.40", 0x1BACF9D, 0x1F1B89D, 0, 0 },
+    { "10.60", 0x1BB1272, 0x1F1F89D, 0, 0 },
     /* 11.x */
-    { "11.00", 0x1C3565C, 0x1FAFEEF, 0 },
-    { "11.20", 0x1C35A63, 0x1FB3EEF, 0 },
-    { "11.40", 0x1C3592F, 0x1FB3EEF, 0 },
-    { "11.60", 0x1C3E7BB, 0x1FBBEEF, 0 },
+    { "11.00", 0x1C3565C, 0x1FAFEEF, 0, 0 },
+    { "11.20", 0x1C35A63, 0x1FB3EEF, 0, 0 },
+    { "11.40", 0x1C3592F, 0x1FB3EEF, 0, 0 },
+    { "11.60", 0x1C3E7BB, 0x1FBBEEF, 0, 0 },
     /* 12.x */
-    { "12.00", 0x1C56C52, 0x1FD804F, 0 },
-    { "12.02", 0x1C56FF4, 0x1FD804F, 0 },
-    { "12.20", 0x1C56D9E, 0x1FD804F, 0 },
-    { "12.40", 0x1C56EE7, 0x1FD804F, 0 },
-    { "12.60", 0x1C5FF95, 0x1FE008F, 0 },
-    { "12.70", 0x1C5FEA1, 0x1FE008F, 0 },
+    { "12.00", 0x1C56C52, 0x1FD804F, 0, 0 },
+    { "12.02", 0x1C56FF4, 0x1FD804F, 0, 0 },
+    { "12.20", 0x1C56D9E, 0x1FD804F, 0, 0 },
+    { "12.40", 0x1C56EE7, 0x1FD804F, 0, 0 },
+    { "12.60", 0x1C5FF95, 0x1FE008F, 0, 0 },
+    { "12.70", 0x1C5FEA1, 0x1FE008F, 0, 0 },
     /* 13.x */
-    { "13.00", 0x1D58BFE, 0x20E811F, 0 },
-    { "13.20", 0x1D61847, 0x20F411F, 0 },
-    { "13.60", 0x1D61930, 0x20F411F, 0 },
+    { "13.00", 0x1D58BFE, 0x20E811F, 0, 0 },
+    { "13.20", 0x1D61847, 0x20F411F, 0, 0 },
+    { "13.60", 0x1D61930, 0x20F411F, 0, 0 },
 };
 
 #define FW_TABLE_SIZE (sizeof(fw_table) / sizeof(fw_table[0]))
 
+#ifndef LUCKFOX_NO_SUCCESS_TOAST
 typedef struct notify_request {
     char useless[45];
     char message[3075];
@@ -110,6 +112,7 @@ notify(const char *msg)
     strncpy(req.message, msg, sizeof(req.message) - 1);
     sceKernelSendNotificationRequest(0, &req, sizeof(req), 0);
 }
+#endif
 
 static int
 find_shellcore_pid(pid_t *out)
@@ -180,9 +183,17 @@ set_byte(pid_t pid, uintptr_t addr, const char *label)
 static int
 apply_dialog_auto_dismiss(pid_t pid, uintptr_t mb, const struct fw_entry *fw)
 {
-    if (!fw || fw->dismiss_bss == 0)
+    int err = 0;
+
+    if (!fw)
         return 0;
-    return set_byte(pid, mb + fw->dismiss_bss, "auto-dismiss pairing dialog");
+    if (fw->dismiss_bss != 0)
+        err |= set_byte(pid, mb + fw->dismiss_bss,
+                        "auto-dismiss pairing dialog (1/2)");
+    if (fw->dismiss_bss2 != 0)
+        err |= set_byte(pid, mb + fw->dismiss_bss2,
+                        "auto-dismiss pairing dialog (2/2)");
+    return err != 0 ? -1 : 0;
 }
 
 static const struct fw_entry *
@@ -251,10 +262,12 @@ main(void)
         err = 1;
 
     puts("\nSUCCESS: DDD bypass active");
-    if (fw->dismiss_bss != 0 && !err)
-        puts("Pairing dialog auto-dismiss attempted.");
+    if ((fw->dismiss_bss != 0 || fw->dismiss_bss2 != 0) && !err)
+        puts("Pairing UI auto-dismiss attempted (both slots when configured).");
     else
-        puts("Dismiss the pairing dialog to mount the disc.");
+        puts("Dismiss both pairing prompts on PS5 (Cross) to mount the disc.");
+#ifndef LUCKFOX_NO_SUCCESS_TOAST
     notify("DDD bypass: active");
+#endif
     return err ? 1 : 0;
 }
