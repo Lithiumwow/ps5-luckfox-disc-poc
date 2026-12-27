@@ -7,7 +7,7 @@ Set **`CHAIN`** in `luckfox.conf` on the board (or in the copy under `luckfox/lu
 | `CHAIN` | After Relapse (Blu-Point) | Use when |
 |--------|---------------------------|----------|
 | **1** | **Payload Manager** only (`pldmgr` on `:9021`) | Homebrew / loaders only; no disc-drive pairing bypass |
-| **2** | **`ps5-ddd-bypass.elf`** then **Payload Manager** | Detachable disc drive pairing fix (manual OK on pairing screens still required on 9.60) |
+| **2** | **`ps5-ddd-bypass.elf`** (Gl0ttis **v1.1.1**) then **Payload Manager** | DDD bypass + auto-dismiss pairing UI + mount trigger ([release notes](https://github.com/Gl0ttis/ps5-ddd-bypass/releases)) |
 
 Manifests:
 

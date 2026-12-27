@@ -30,7 +30,7 @@ Install path on the board: **`/oem/ps5-disc-fix`** (survives reboot; do not use 
 
 When the listener is up, **power-cycle the PS5** or toggle **wired** in Network settings. See [luckfox/TRIGGER.md](luckfox/TRIGGER.md).
 
-The DDD **pairing dialog** still needs manual **Cross** until [Gl0ttis/ps5-ddd-bypass#1](https://github.com/Gl0ttis/ps5-ddd-bypass/issues/1) ships auto-close in upstream.
+**CHAIN=2** ships **Gl0ttis [ps5-ddd-bypass v1.1.1](https://github.com/Gl0ttis/ps5-ddd-bypass/releases)** (v1.1.0 feature set: drive check, mount trigger, **auto-dismiss** pairing UI). Update: `.\luckfox\fetch-ddd-bypass.ps1`.
 
 ## Setup & deploy
 

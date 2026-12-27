@@ -541,7 +541,7 @@ class Fix:
             else:
                 print(
                     "@@STATUS ddd_bypass_ok_ui_manual — bypass flags OK; press Cross on EACH pairing "
-                    "screen (auto-dismiss not available; dismiss pairing with Cross on the controller).",
+                    "screen (use Gl0ttis ps5-ddd-bypass v1.1+ for auto-dismiss, or dismiss with Cross).",
                     flush=True,
                 )
         if manifest_delay > 0:

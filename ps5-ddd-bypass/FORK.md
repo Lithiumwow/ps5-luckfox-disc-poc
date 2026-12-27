@@ -1,13 +1,22 @@
-# ps5-ddd-bypass fork (Luckfox PoC)
+# ps5-ddd-bypass in this repo
 
-Based on [Gl0ttis/ps5-ddd-bypass](https://github.com/Gl0ttis/ps5-ddd-bypass) (MIT).
+**Shipped binary:** official [Gl0ttis/ps5-ddd-bypass](https://github.com/Gl0ttis/ps5-ddd-bypass) release (**v1.1.1** as of Dec 2025; supersedes the **v1.1.0** tag Gl0ttis pointed users at).
 
-**Changes for Luckfox:** optional second dismiss `.bss` slots in source (table defaults `0` until upstream ships offsets); `VERSION=*-luckfox` skips the success toast.
+**v1.1.x highlights (upstream):**
 
-**Build** (Linux + [ps5-payload-sdk](https://github.com/john-tornblom/ps5-payload-sdk)):
+- BD drive power check before bypass
+- `DddRequestMount()` — mount disc without eject/reinsert
+- **Auto-dismiss** pairing UI via `DialogManager.CloseAndClearAllMenus()` in SceShellUI (no per-FW dismiss `.bss` brute force)
 
-```sh
-make PS5_PAYLOAD_SDK=/opt/ps5-payload-sdk VERSION=1.0.0-luckfox
+**Refresh from GitHub (PC):**
+
+```powershell
+.\luckfox\fetch-ddd-bypass.ps1              # default v1.1.1
+.\luckfox\fetch-ddd-bypass.ps1 -Tag v1.1.1
 ```
 
-Pairing UI still needs manual **Cross** until [Gl0ttis #1](https://github.com/Gl0ttis/ps5-ddd-bypass/issues/1).
+Then `.\luckfox\push-disc-fix-adb.ps1`.
+
+The **`src/`** tree here is an older Luckfox fork (toast/dismiss experiments). **CHAIN=2 uses `ps5-ddd-bypass.elf` only** — not a local rebuild unless you choose to.
+
+License: MIT — see `LICENSE`.
