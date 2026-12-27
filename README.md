@@ -13,7 +13,7 @@ Console: PS5 **7.00–13.60** (PoC exercised on **9.60**). Not for 14.42+ (Blu-P
 - RJ45 → PS5 LAN port (not the PC)
 - PS5 network: manual **10.77.0.2 /24**, gateway **10.77.0.1**, DNS optional
 
-After deploy, open PS5 **Settings → Network → Test Internet Connection** (or reboot) so DHCPv6 Solicit runs.
+With the listener running, **power-cycle the PS5** or **disconnect/reconnect wired** in Network settings. See `TRIGGER.md` (Test Internet alone is unreliable).
 
 Dismiss the DDD pairing dialog once when the toast says bypass is active.
 
@@ -27,7 +27,7 @@ adb devices
 
 Autostart: waits for `eth0` link, loads `ipv6.ko`, keeps static **10.77.0.1**, runs `fix-disc-drive.py --always-on`.
 
-Log on device: `/oem/ps5-disc-fix.log`
+Log: `/oem/ps5-disc-fix.log` — status: `adb shell sh /opt/ps5-disc-fix/status.sh`
 
 ## Credits
 

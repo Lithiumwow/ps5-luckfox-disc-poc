@@ -354,6 +354,12 @@ class Fix:
         self.exploit = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env, encoding="utf-8", errors="replace")
         for line in self.exploit.stdout:
             print(line, end="", flush=True)
+            if "Solicit from" in line:
+                print("@@STATUS solicit_seen", flush=True)
+            elif "RELAPSE: DONE" in line:
+                print("@@STATUS jailbroken", flush=True)
+            elif "no Solicit yet" in line:
+                print("@@STATUS waiting_dhcpv6", flush=True)
             for text, percent, key in STAGES:
                 if text in line:
                     self.progress(percent, key)
@@ -452,10 +458,14 @@ class Fix:
             self.progress(10, "waiting_boot")
             if self.args.no_prompt:
                 print(
-                    "Listener is live. Reboot the PS5 (or run Test Internet Connection) while this runs — "
-                    "the first fresh DHCPv6 Solicit is when the chain should complete in one pass.\n",
+                    "Listener is live.\n"
+                    "Trigger (pick one): full PS5 power-off then power on with this running; "
+                    "or Settings → Network → disconnect wired / connect again.\n"
+                    "Do not rely on 'Test Internet' alone if the console already has a lease — "
+                    "that often sends Renew/Rebind, not Solicit.\n",
                     flush=True,
                 )
+                print("@@STATUS waiting_dhcpv6", flush=True)
             self.jailbreak(iface, mac, ps5_ll)
             self.deliver()
         finally:
@@ -465,6 +475,7 @@ class Fix:
                 self.exploit.wait()
             self.net.restore(iface)
         self.progress(100, "done")
+        print("@@STATUS chain_complete", flush=True)
         print("Bypass sent. On the PS5, dismiss the disc message with the controller. The disc then mounts.")
         print("A full power-off clears the bypass; run this again when you need it.", flush=True)
 

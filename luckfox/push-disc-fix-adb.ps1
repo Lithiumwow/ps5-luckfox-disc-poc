@@ -26,7 +26,7 @@ Copy-Item (Join-Path $Root 'fix-disc-drive.py'), (Join-Path $Root 'fix-disc-driv
 Copy-Item (Join-Path $Root 'blu-point\*') (Join-Path $stage 'blu-point') -Recurse -Exclude '__pycache__'
 Copy-Item (Join-Path $Root 'ps5-ddd-bypass\ps5-ddd-bypass.elf') (Join-Path $stage 'ps5-ddd-bypass')
 Copy-Item $pldmgr (Join-Path $stage 'payloads')
-Copy-Item (Join-Path $Here 'payloads.manifest'), (Join-Path $Here 'luckfox.conf'), (Join-Path $Here 'run-disc-fix-luckfox.sh'), (Join-Path $Here 'ps5-disc-fix-daemon.sh'), (Join-Path $Here 'eth0-ps5-guard.sh'), (Join-Path $Here 'verify-on-device.sh'), (Join-Path $Here 'S99ps5-disc-fix') $stage
+Copy-Item (Join-Path $Here 'payloads.manifest'), (Join-Path $Here 'luckfox.conf'), (Join-Path $Here 'run-disc-fix-luckfox.sh'), (Join-Path $Here 'ps5-disc-fix-daemon.sh'), (Join-Path $Here 'eth0-ps5-guard.sh'), (Join-Path $Here 'status.sh'), (Join-Path $Here 'verify-on-device.sh'), (Join-Path $Here 'S99ps5-disc-fix') $stage
 
 adb shell 'mkdir -p /opt/ps5-disc-fix'
 adb push (Join-Path $stage '.') /opt/ps5-disc-fix/
