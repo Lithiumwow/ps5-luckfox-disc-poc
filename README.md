@@ -49,14 +49,6 @@ Optional: `.\luckfox\set-network-adb.ps1 -HostIp 10.77.0.1 -Ps5Ip 10.77.0.2` the
 **Log:** `adb shell tail -f /oem/ps5-disc-fix.log`  
 **Status:** `adb shell sh /oem/ps5-disc-fix/status.sh`
 
-## Storage (64 MB flash?)
-
-Rough install size under **`/oem/ps5-disc-fix`**: about **4–5 MiB** (Blu-Point tree, Python orchestrator, DDD ELF, Payload Manager ELF, scripts). Logs grow over time on the same partition.
-
-- **Luckfox Pico Plus** boards usually ship with **128 MB** SPI NAND — comfortable for this PoC.
-- **64 MB** NAND variants exist on some Pico SKUs; the **factory rootfs** uses most of the chip. This PoC still fits if your image leaves enough **`/oem`** free. After deploy, check: `adb shell df -h /oem`.
-- Requirements beyond space: image must include **`python3`**, **`adb`**, and **`/oem/usr/ko/ipv6.ko`** (not the PPPwn-only Luckfox image).
-
 ## Credits
 
 | Component | Upstream |
