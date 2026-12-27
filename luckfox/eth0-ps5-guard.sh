@@ -1,0 +1,16 @@
+#!/bin/sh
+# Keep Luckfox eth0 in PS5 disc-fix mode (factory RkLunch/rkipc spawns udhcpc).
+CONF=/opt/ps5-disc-fix/luckfox.conf
+[ -f "${CONF}" ] && . "${CONF}"
+IFACE="${IFACE:-eth0}"
+HOST_IP="${HOST_IP:-10.77.0.1}"
+
+if [ ! -f /proc/net/if_inet6 ] && [ -f /oem/usr/ko/ipv6.ko ]; then
+	insmod /oem/usr/ko/ipv6.ko 2>/dev/null || true
+fi
+
+killall udhcpc 2>/dev/null || true
+ip link set "${IFACE}" up 2>/dev/null || true
+ip -4 addr show dev "${IFACE}" 2>/dev/null | grep -q "${HOST_IP}/" || \
+	ip -4 addr replace "${HOST_IP}/24" dev "${IFACE}" 2>/dev/null || \
+	ip -4 addr add "${HOST_IP}/24" dev "${IFACE}" 2>/dev/null || true

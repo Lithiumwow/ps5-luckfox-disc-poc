@@ -1,0 +1,69 @@
+#!/bin/sh
+# PS5 standalone Ethernet on Luckfox Pico Plus (eth0 -> PS5)
+DIR=/opt/ps5-disc-fix
+CONF="${DIR}/luckfox.conf"
+[ -f "${CONF}" ] && . "${CONF}"
+
+IFACE="${IFACE:-eth0}"
+PS5_IP="${PS5_IP:-10.77.0.2}"
+HOST_IP="${HOST_IP:-10.77.0.1}"
+FW="${FW:-9.60}"
+MAC="${PS5_MAC:-${MAC:-}}"
+SOLICIT_ATTEMPTS="${SOLICIT_ATTEMPTS:-180}"
+SOLICIT_TIMEOUT="${SOLICIT_TIMEOUT:-20}"
+
+export BLUPOINT_SOLICIT_ATTEMPTS="${SOLICIT_ATTEMPTS}"
+export BLUPOINT_SOLICIT_TIMEOUT="${SOLICIT_TIMEOUT}"
+
+"${DIR}/eth0-ps5-guard.sh" 2>/dev/null || true
+
+ip link set "${IFACE}" up
+ip -4 addr flush dev "${IFACE}" 2>/dev/null || true
+ip -4 addr add "${HOST_IP}/24" dev "${IFACE}" 2>/dev/null || \
+	ip -4 addr replace "${HOST_IP}/24" dev "${IFACE}"
+ip -6 addr flush dev "${IFACE}" scope link 2>/dev/null || true
+
+neigh_mac() {
+	ip neigh show "${PS5_IP}" 2>/dev/null | sed -n 's/.*lladdr \([0-9a-f:]\{2\}\(:[0-9a-f:]\{2\}\)\{5\}\).*/\1/p' | head -1
+}
+
+ALWAYS_ON="${ALWAYS_ON:-1}"
+
+if [ -z "${MAC}" ] && [ "${ALWAYS_ON}" != "1" ]; then
+	i=0
+	while [ "${i}" -lt 40 ]; do
+		ping -c1 -W2 "${PS5_IP}" >/dev/null 2>&1
+		MAC="$(neigh_mac)"
+		if [ -n "${MAC}" ]; then
+			break
+		fi
+		i=$((i + 1))
+		sleep 3
+	done
+fi
+if [ -z "${MAC}" ] && [ "${ALWAYS_ON}" != "1" ]; then
+	echo "Could not resolve PS5 MAC for ${PS5_IP} (is the console on and wired to eth0?)" >&2
+	exit 1
+fi
+
+cd "${DIR}"
+echo "Chain: Blu-Point Relapse (jailbreak) -> ps5-ddd-bypass.elf -> pldmgr on :9021" >&2
+
+MAC_ARGS=
+[ -n "${MAC}" ] && MAC_ARGS="--mac ${MAC}"
+ALWAYS_ARGS=
+if [ "${ALWAYS_ON}" = "1" ]; then
+	ALWAYS_ARGS="--always-on --always-on-retry ${LOOP_SLEEP:-30} --always-on-cooldown 15"
+	export BLUPOINT_SOLICIT_ATTEMPTS="${SOLICIT_ATTEMPTS:-180}"
+	export BLUPOINT_SOLICIT_TIMEOUT="${SOLICIT_TIMEOUT:-20}"
+fi
+exec python3 -B "${DIR}/fix-disc-drive.py" \
+  --iface "${IFACE}" \
+  --ps5-ip "${PS5_IP}" \
+  --firmware "${FW}" \
+  --s2-wait "${S2_WAIT:-300}" \
+  --manifest payloads.manifest \
+  --no-prompt \
+  ${MAC_ARGS} \
+  ${ALWAYS_ARGS} \
+  "$@"
