@@ -16,6 +16,10 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 EXPLOIT = os.path.join(HERE, "blu-point", "exploit.py")
 BYPASS = os.path.join(HERE, "ps5-ddd-bypass", "ps5-ddd-bypass.elf")
+DDD_AUTO_DISMISS_CANDIDATES = (
+    "payloads/ddd-auto-dismiss.elf",
+    "luckfox/payloads/ddd-auto-dismiss.elf",
+)
 LOADER_PORT = 9021
 DISCOVERY_PORT = 9302
 HOST_LL = "fe80::1"
@@ -422,6 +426,13 @@ class Fix:
                 out.append(os.path.abspath(p))
         return out
 
+    def ddd_auto_dismiss_elf(self):
+        for rel in DDD_AUTO_DISMISS_CANDIDATES:
+            p = os.path.join(HERE, rel)
+            if os.path.isfile(p):
+                return os.path.abspath(p)
+        return ""
+
     def deliver(self):
         self.connect().close()
         self.progress(95, "sending")
@@ -436,6 +447,19 @@ class Fix:
                     break
         print("Sending the disc-drive bypass payload...", flush=True)
         self.send_elf_file(ddd, "ps5-ddd-bypass.elf")
+        dismiss = self.ddd_auto_dismiss_elf()
+        if dismiss:
+            skip.add(dismiss)
+            print("Sending pairing-dialog auto-dismiss payload...", flush=True)
+            time.sleep(1.5)
+            self.send_elf_file(dismiss, "ddd-auto-dismiss.elf")
+            print("@@STATUS ddd_auto_dismiss_sent", flush=True)
+        else:
+            print(
+                "@@STATUS ddd_sent_manual_ok — dismiss Register disc drive on PS5 (Cross). "
+                "See DDD-AUTO-DISMISS.md for auto-close status.",
+                flush=True,
+            )
         for p in manifest:
             if p in skip:
                 continue

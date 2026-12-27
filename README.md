@@ -15,7 +15,7 @@ Console: PS5 **7.00–13.60** (PoC exercised on **9.60**). Not for 14.42+ (Blu-P
 
 With the listener running, **power-cycle the PS5** or **disconnect/reconnect wired** in Network settings. See `TRIGGER.md` (Test Internet alone is unreliable).
 
-Dismiss the DDD pairing dialog once when the toast says bypass is active.
+Pairing dialog: still **manual Cross** until Gl0ttis ships auto-close ([issue #1](https://github.com/Gl0ttis/ps5-ddd-bypass/issues/1)) or you add `payloads/ddd-auto-dismiss.elf` — see `DDD-AUTO-DISMISS.md`.
 
 ## PC deploy (one time)
 
