@@ -6,7 +6,7 @@ Blu-Point only starts on a **fresh DHCPv6 Solicit**. That is not the same as “
 
 1. **Best:** Listener running (`/oem/ps5-disc-fix.log` shows `waiting_dhcpv6`). **Full power off** the PS5, then power on.
 2. **Good:** Settings → Network → turn **wired** off, then on again, while the listener is up.
-3. **Weak:** “Test Internet Connection” — only helps if the console has no active DHCPv6 lease; Renew/Rebind may not restart the chain.
+3. **Test Internet Connection** — works when **`FIRE_ON_RENEW=1`** (default on Luckfox): stage 2 fires on **Renew/Rebind**, not only Solicit.
 
 ## PS5 LAN (default)
 

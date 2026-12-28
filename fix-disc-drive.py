@@ -408,6 +408,33 @@ class Fix:
                     self.exploit.terminate()
                     return
 
+    def resolve_ps5_mac(self, mac):
+        """Learn PS5 MAC via ARP (and optional lock file); required for targeted RA."""
+        lock = os.environ.get("BLUPOINT_MAC_LOCK", "")
+        if mac:
+            return mac
+        mac = read_mac_lock(lock)
+        if mac:
+            return mac
+        for attempt in range(45):
+            self.check()
+            live = self.net.mac(self.args.ps5_ip)
+            if live:
+                write_mac_lock(lock, live)
+                print("PS5 MAC learned: %s" % live, flush=True)
+                return live
+            if attempt % 6 == 0:
+                print(
+                    "ARP: waiting for PS5 at %s (manual IP + gateway; power on or reconnect LAN)…"
+                    % self.args.ps5_ip,
+                    flush=True,
+                )
+            time.sleep(2)
+        raise Failed(
+            "No ARP entry for %s. PS5 must use manual IP on the same subnet as this host, gateway = Luckfox IP."
+            % self.args.ps5_ip
+        )
+
     def jailbreak(self, iface, mac, ps5_ll):
         a = self.args
         command = [
@@ -415,6 +442,8 @@ class Fix:
             "--payload", "relapse", "--s2-wait", str(a.s2_wait), "--skip-stage1-reply", "--fire-on-request",
             "--ra-dest", ps5_ll, "--ra-dest-mac", mac,
         ]
+        if os.environ.get("BLUPOINT_FIRE_ON_RENEW", "1").lower() not in ("0", "false", "no"):
+            command.append("--fire-on-renew")
         if getattr(a, "ifindex", None):
             command.extend(["--ifindex", str(a.ifindex)])
         env = dict(
@@ -560,11 +589,12 @@ class Fix:
             print("Payload manager list (%d extra) done." % (len(manifest) - len(skip)), flush=True)
 
     def run(self, iface, mac):
+        self.net.prepare(iface)
+        mac = self.resolve_ps5_mac(mac)
         ps5_ll = link_local(mac)
         print("Interface : %s\nPS5       : %s  (%s)\nPS5 IPv6  : %s\nFirmware  : %s\n" % (iface, self.args.ps5_ip, mac, ps5_ll, self.args.firmware), flush=True)
         threading.Thread(target=self.watch, daemon=True).start()
         try:
-            self.net.prepare(iface)
             self.progress(5, "ready")
             if not self.args.no_prompt:
                 print("Make sure the PS5 network is set to a MANUAL IP (see --help). This is required.\n")
@@ -574,10 +604,8 @@ class Fix:
             if self.args.no_prompt:
                 print(
                     "Listener is live.\n"
-                    "Trigger (pick one): full PS5 power-off then power on with this running; "
-                    "or Settings > Network > disconnect wired / connect again.\n"
-                    "Do not rely on 'Test Internet' alone if the console already has a lease — "
-                    "that often sends Renew/Rebind, not Solicit.\n",
+                    "Trigger: full power-cycle; wired off/on; or Test Internet Connection "
+                    "(Renew/Rebind enabled when BLUPOINT_FIRE_ON_RENEW=1).\n",
                     flush=True,
                 )
                 print("@@STATUS waiting_dhcpv6", flush=True)
@@ -690,19 +718,11 @@ def main():
     while True:
         fix = Fix(args, net)
         try:
-            mac_lock = os.environ.get("BLUPOINT_MAC_LOCK", "")
-            mac = args.mac or net.mac(args.ps5_ip) or read_mac_lock(mac_lock)
-            if mac and not args.mac:
-                live = net.mac(args.ps5_ip)
-                if live:
-                    mac = live
-                write_mac_lock(mac_lock, mac)
-            if not mac:
-                if args.always_on:
-                    print("Waiting for PS5 at %s (no MAC yet — power on or reconnect LAN)..." % args.ps5_ip, flush=True)
-                    time.sleep(5)
-                    continue
-                raise Failed("Could not detect the PS5's MAC address. Turn the PS5 on, or pass --mac.")
+            mac = args.mac or ""
+            if not mac and args.always_on and hasattr(net, "carrier_up") and not net.carrier_up(iface):
+                print("Waiting for Ethernet link on %s (PS5 on + cable to Luckfox RJ45)..." % iface, flush=True)
+                time.sleep(5)
+                continue
             run_fw = resolve_firmware(args.firmware, args.ps5_ip)
             saved_fw = args.firmware
             args.firmware = run_fw

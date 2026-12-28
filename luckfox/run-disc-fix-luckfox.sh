@@ -12,6 +12,7 @@ if [ -n "${FW_FALLBACK}" ]; then
 	export BLUPOINT_FW_FALLBACK="${FW_FALLBACK}"
 fi
 export BLUPOINT_MAC_LOCK="${DIR}/ps5-mac.lock"
+export BLUPOINT_FIRE_ON_RENEW="${FIRE_ON_RENEW:-1}"
 PS5_MAC_TRIM="$(printf '%s' "${PS5_MAC:-}" | tr -d ' \t\r\n')"
 SOLICIT_ATTEMPTS="${SOLICIT_ATTEMPTS:-180}"
 SOLICIT_TIMEOUT="${SOLICIT_TIMEOUT:-20}"
