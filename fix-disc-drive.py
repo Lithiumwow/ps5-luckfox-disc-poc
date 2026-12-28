@@ -194,10 +194,14 @@ class LinuxNetwork:
             path = self.knob(iface, name)
             if os.path.isfile(path):
                 self.write(iface, name, "0")
-        self.added = self.add_host_link_local(iface)
-        if not self.added:
+        if self._link_local_present(iface):
+            self.added = False
+        else:
+            self.added = self.add_host_link_local(iface)
+        if not self._link_local_present(iface):
             raise Failed(
-                "Could not add IPv6 link-local %s on %s (kernel said no). Reboot the Luckfox with the cable plugged."
+                "Could not add IPv6 link-local %s on %s (kernel said no). "
+                "Run: insmod /oem/usr/ko/ipv6.ko ; cable plugged to PS5 LAN."
                 % (HOST_LL, iface)
             )
 

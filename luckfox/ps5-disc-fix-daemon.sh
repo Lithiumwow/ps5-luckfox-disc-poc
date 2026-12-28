@@ -37,6 +37,6 @@ while true; do
 	export ALWAYS_ON=1
 	"${DIR}/run-disc-fix-luckfox.sh" >>"${LOG}" 2>&1
 	rc=$?
-	echo "$(date -Iseconds 2>/dev/null || date) listener exited rc=${rc}, restarting in 10s" >>"${LOG}"
-	sleep 10
+	echo "$(date -Iseconds 2>/dev/null || date) listener exited rc=${rc}, restarting in 5s" >>"${LOG}"
+	sleep 5
 done

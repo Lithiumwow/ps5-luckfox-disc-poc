@@ -26,7 +26,7 @@ ip link set "${IFACE}" up
 ip -4 addr flush dev "${IFACE}" 2>/dev/null || true
 ip -4 addr add "${HOST_IP}/24" dev "${IFACE}" 2>/dev/null || \
 	ip -4 addr replace "${HOST_IP}/24" dev "${IFACE}"
-ip -6 addr flush dev "${IFACE}" scope link 2>/dev/null || true
+# Do not flush link-local IPv6 here — prepare() adds fe80::1 for DHCPv6 / Blu-Point.
 
 cd "${DIR}"
 CHAIN="${CHAIN:-2}"
