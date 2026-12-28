@@ -1,0 +1,8 @@
+#!/bin/sh
+# Drop Cursor co-author trailers so GitHub does not list cursoragent as a contributor.
+msgfile="$1"
+[ -f "$msgfile" ] || exit 0
+tmp="${msgfile}.tmp"
+sed '/^Co-authored-by:.*[Cc]ursor/d; /^Co-authored-by:.*cursoragent@/d' "$msgfile" >"$tmp" 2>/dev/null || exit 0
+mv "$tmp" "$msgfile"
+exit 0
