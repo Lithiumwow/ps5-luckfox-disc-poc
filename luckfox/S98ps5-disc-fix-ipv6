@@ -3,6 +3,8 @@
 GUARD=/oem/ps5-disc-fix/eth0-ps5-guard.sh
 case "$1" in
 start)
+	# Guard only. Do NOT start S99 here — rcS runs S99ps5-disc-fix next; calling ensure here
+	# used to start the listener then S99 start would killall it (rc=137 Killed in log).
 	[ -x "${GUARD}" ] && "${GUARD}"
 	;;
 esac

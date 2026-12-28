@@ -178,8 +178,20 @@ class LinuxNetwork:
 
     def prepare(self, iface):
         self.ensure_ipv6(iface)
+        dad = self.knob(iface, "accept_dad")
+        if os.path.isfile(dad):
+            try:
+                self.write(iface, "accept_dad", "0")
+            except OSError:
+                pass
         subprocess.run(["ip", "link", "set", iface, "up"], stderr=subprocess.DEVNULL)
-        if not self.wait_carrier(iface):
+        skip_link = os.environ.get("BLUPOINT_LISTEN_WITHOUT_LINK", "").lower() in ("1", "true", "yes")
+        if skip_link and not self.carrier_up(iface):
+            print(
+                "@@STATUS no_carrier (DHCPv6 listener up — plug Luckfox RJ45 to PS5 LAN, PS5 on, then power-cycle)",
+                flush=True,
+            )
+        elif not self.wait_carrier(iface):
             raise Failed(
                 "No Ethernet link on %s (carrier=0). Use a cable Luckfox RJ45 → PS5 LAN, PS5 powered on, "
                 "manual IP 10.77.0.2 gateway 10.77.0.1." % iface
@@ -439,14 +451,26 @@ class Fix:
             % self.args.ps5_ip
         )
 
+    def _inject_mode(self):
+        raw = getattr(self.args, "inject_mode", "") or os.environ.get("BLUPOINT_INJECT_MODE", "auto")
+        raw = raw.strip().lower().replace("-", "_")
+        if raw in ("test", "test_connection", "testconnection", "2"):
+            return "test_connection"
+        if raw in ("auto", "1", ""):
+            return "auto"
+        raise Failed("Unknown inject mode %r (use auto or test_connection)." % raw)
+
     def jailbreak(self, iface, mac, ps5_ll):
         a = self.args
+        mode = self._inject_mode()
         command = [
-            sys.executable, "-X", "utf8", "-B", "-u", EXPLOIT, "--iface", iface, "--target-ip", a.ps5_ip, "--firmware", a.firmware,
-            "--payload", "relapse", "--s2-wait", str(a.s2_wait), "--skip-stage1-reply", "--fire-on-request",
+            sys.executable, "-X", "utf8", "-B", "-u", EXPLOIT, "--iface", iface, "--target-ip", a.ps5_ip,
+            "--firmware", a.firmware, "--payload", "relapse", "--s2-wait", str(a.s2_wait),
             "--ra-dest", ps5_ll, "--ra-dest-mac", mac,
         ]
-        if os.environ.get("BLUPOINT_FIRE_ON_RENEW", "1").lower() not in ("0", "false", "no"):
+        if mode == "auto":
+            command.extend(["--skip-stage1-reply", "--fire-on-request"])
+        else:
             command.append("--fire-on-renew")
         if getattr(a, "ifindex", None):
             command.extend(["--ifindex", str(a.ifindex)])
@@ -457,20 +481,84 @@ class Fix:
             BLUPOINT_STAGE1_REQUEST_TIMEOUT=os.environ.get("BLUPOINT_STAGE1_REQUEST_TIMEOUT", "15"),
         )
         self.check()
-        self.exploit = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env, encoding="utf-8", errors="replace")
-        for line in self.exploit.stdout:
-            print(line, end="", flush=True)
+
+        def _pump_exploit_line(line, emit=sys.stdout):
+            emit.write(line)
+            emit.flush()
             if "Solicit from" in line:
-                print("@@STATUS solicit_seen", flush=True)
+                emit.write("@@STATUS solicit_seen\n")
+                emit.flush()
+            elif "Renew/Rebind" in line:
+                emit.write("@@STATUS renew_seen\n")
+                emit.flush()
             elif "RELAPSE: DONE" in line:
-                print("@@STATUS jailbroken", flush=True)
-            elif "no Solicit yet" in line:
-                print("@@STATUS waiting_dhcpv6", flush=True)
+                emit.write("@@STATUS jailbroken\n")
+                emit.flush()
+            elif "no DHCPv6 yet" in line or "no Solicit yet" in line:
+                emit.write("@@STATUS waiting_dhcpv6\n")
+                emit.flush()
             for text, percent, key in STAGES:
                 if text in line:
-                    self.progress(percent, key)
+                    saved = sys.stdout
+                    try:
+                        sys.stdout = emit
+                        self.progress(percent, key)
+                    finally:
+                        sys.stdout = saved
                     break
-        code = self.exploit.wait()
+
+        inproc = os.environ.get("BLUPOINT_INPROC_EXPLOIT", "").lower() in ("1", "true", "yes")
+        if inproc and sys.platform != "win32":
+            import runpy
+
+            class _ExploitStdout:
+                def __init__(self, real, pump):
+                    self._real = real
+                    self._pump = pump
+                    self._pending = ""
+
+                def write(self, text):
+                    if not text:
+                        return 0
+                    self._real.write(text)
+                    self._pending += text
+                    while "\n" in self._pending:
+                        line, self._pending = self._pending.split("\n", 1)
+                        self._pump(line + "\n", self._real)
+                    return len(text)
+
+                def flush(self):
+                    self._real.flush()
+
+            old_env = os.environ.copy()
+            os.environ.update(env)
+            old_argv = sys.argv[:]
+            old_stdout = sys.stdout
+            sys.argv = [EXPLOIT] + command[command.index(EXPLOIT) + 1 :]
+            sys.stdout = _ExploitStdout(old_stdout, _pump_exploit_line)
+            self.exploit = None
+            code = 0
+            try:
+                runpy.run_path(EXPLOIT, run_name="__main__")
+            except SystemExit as exc:
+                code = int(exc.code) if exc.code is not None else 0
+            finally:
+                sys.stdout = old_stdout
+                sys.argv = old_argv
+                os.environ.clear()
+                os.environ.update(old_env)
+        else:
+            self.exploit = subprocess.Popen(
+                command,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                env=env,
+                encoding="utf-8",
+                errors="replace",
+            )
+            for line in self.exploit.stdout:
+                _pump_exploit_line(line)
+            code = self.exploit.wait()
         self.check()
         if code != 0:
             raise Failed(
@@ -554,8 +642,12 @@ class Fix:
             print("CHAIN=1: skipping ps5-ddd-bypass (Relapse + manifest ELFs only).", flush=True)
             print("@@STATUS skip_ddd", flush=True)
         else:
-            print("Sending the disc-drive bypass payload...", flush=True)
+            print(
+                "Sending Gl0ttis ps5-ddd-bypass (v1.1.1+ auto-dismisses pairing UI in-shell; brief black screen is normal)...",
+                flush=True,
+            )
             self.send_elf_file(ddd, "ps5-ddd-bypass.elf")
+            print("@@STATUS ddd_bypass_sent", flush=True)
             for n in range(repeat):
                 time.sleep(2.5)
                 print(
@@ -596,7 +688,12 @@ class Fix:
         self.net.prepare(iface)
         mac = self.resolve_ps5_mac(mac)
         ps5_ll = link_local(mac)
-        print("Interface : %s\nPS5       : %s  (%s)\nPS5 IPv6  : %s\nFirmware  : %s\n" % (iface, self.args.ps5_ip, mac, ps5_ll, self.args.firmware), flush=True)
+        inj = self._inject_mode()
+        print(
+            "Interface : %s\nPS5       : %s  (%s)\nPS5 IPv6  : %s\nFirmware  : %s\nInject    : %s\n"
+            % (iface, self.args.ps5_ip, mac, ps5_ll, self.args.firmware, inj),
+            flush=True,
+        )
         threading.Thread(target=self.watch, daemon=True).start()
         try:
             self.progress(5, "ready")
@@ -606,12 +703,12 @@ class Fix:
                 print("\n>>> POWER ON the PS5 now. <<<\n", flush=True)
             self.progress(10, "waiting_boot")
             if self.args.no_prompt:
-                print(
-                    "Listener is live.\n"
-                    "Trigger: full power-cycle; wired off/on; or Test Internet Connection "
-                    "(Renew/Rebind enabled when BLUPOINT_FIRE_ON_RENEW=1).\n",
-                    flush=True,
+                trig = (
+                    "Trigger: Settings → Network → Test Internet Connection (Renew/Rebind)."
+                    if inj == "test_connection"
+                    else "Trigger: full power-cycle the PS5, or disconnect/reconnect wired while this listens."
                 )
+                print("Listener is live.\n%s\n" % trig, flush=True)
                 print("@@STATUS waiting_dhcpv6", flush=True)
             self.jailbreak(iface, mac, ps5_ll)
             self.deliver()
@@ -693,6 +790,13 @@ def parser():
         action="store_true",
         help="after Relapse: do not send ps5-ddd-bypass.elf (CHAIN=1 / Payload Manager only)",
     )
+    p.add_argument(
+        "--inject-mode",
+        default="",
+        choices=("auto", "test_connection"),
+        metavar="MODE",
+        help="auto = power-on/wired Solicit (Luckfox default); test_connection = Test Internet Renew/Rebind",
+    )
     return p
 
 
@@ -719,11 +823,20 @@ def main():
         print("No network interface found; pass --iface.", file=sys.stderr)
         return 1
 
+    lock_path = os.environ.get("BLUPOINT_MAC_LOCK", "")
+    listen_without_link = os.environ.get("BLUPOINT_LISTEN_WITHOUT_LINK", "").lower() in ("1", "true", "yes")
+
     while True:
         fix = Fix(args, net)
         try:
-            mac = args.mac or ""
-            if not mac and args.always_on and hasattr(net, "carrier_up") and not net.carrier_up(iface):
+            mac = args.mac or read_mac_lock(lock_path) or ""
+            if (
+                not mac
+                and not listen_without_link
+                and args.always_on
+                and hasattr(net, "carrier_up")
+                and not net.carrier_up(iface)
+            ):
                 print("Waiting for Ethernet link on %s (PS5 on + cable to Luckfox RJ45)..." % iface, flush=True)
                 time.sleep(5)
                 continue
@@ -758,9 +871,11 @@ def main():
             continue
         if not args.always_on:
             return 0
+        mode = (args.inject_mode or os.environ.get("BLUPOINT_INJECT_MODE", "auto")).lower()
+        hint = "Test Internet Connection" if "test" in mode else "reboot PS5 or reconnect wired"
         print(
-            "Always-on: chain complete — listening again in %ds (reboot PS5 or Test Internet Connection)."
-            % args.always_on_cooldown,
+            "Always-on: chain complete — listening again in %ds (%s)."
+            % (args.always_on_cooldown, hint),
             flush=True,
         )
         time.sleep(args.always_on_cooldown)

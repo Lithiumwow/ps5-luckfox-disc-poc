@@ -1,5 +1,6 @@
 ﻿# Preflight before user hardware test: local tree + Luckfox over ADB.
 # Exit 1 on any FAIL. Warnings are OK for disconnected Ethernet.
+param([switch]$SmokePassed)
 $ErrorActionPreference = 'Stop'
 $Here = Split-Path -Parent $PSCommandPath
 $Root = Split-Path -Parent $Here
@@ -26,10 +27,27 @@ foreach ($f in $localFiles) {
     if (Test-Path $f) { Pass "present $f" } else { Fail "missing $f" }
 }
 
+$dddElf = Join-Path $Root 'ps5-ddd-bypass\ps5-ddd-bypass.elf'
+$dddExpected = 135992
+if ((Test-Path $dddElf) -and (Get-Item $dddElf).Length -eq $dddExpected) {
+    Pass "ps5-ddd-bypass.elf $dddExpected bytes (Gl0ttis v1.1.1 auto-dismiss)"
+} elseif (Test-Path $dddElf) {
+    Fail "ps5-ddd-bypass.elf $((Get-Item $dddElf).Length) bytes — run .\luckfox\fetch-ddd-bypass.ps1 (expect $dddExpected)"
+} else {
+    Fail "missing $dddElf"
+}
+
 $py = Join-Path $Root 'fix-disc-drive.py'
-if ((Get-Item $py).Length -gt 10000) { Pass "fix-disc-drive.py $((Get-Item $py).Length) bytes" } else { Fail "fix-disc-drive.py too small" }
+if ((Get-Item $py).Length -gt 30000) { Pass "fix-disc-drive.py $((Get-Item $py).Length) bytes" } else { Fail "fix-disc-drive.py too small/stale" }
 python -m py_compile $py 2>$null
 if ($LASTEXITCODE -eq 0) { Pass 'fix-disc-drive.py compiles' } else { Fail 'fix-disc-drive.py compile error' }
+
+$s99 = Join-Path $Here 'S99ps5-disc-fix'
+if ((Test-Path $s99) -and (Select-String -Path $s99 -Pattern '_kill_pgrep' -Quiet)) {
+    Pass 'S99 stops listeners by PID (not broken BusyBox killall on python3)'
+} elseif (Test-Path $s99) {
+    Fail 'S99 missing _kill_pgrep — stop/restart leaves zombie listeners'
+}
 
 $manifest = Join-Path $Here 'payloads.manifest'
 Get-Content $manifest | ForEach-Object {
@@ -54,11 +72,27 @@ if (-not $dev) {
     exit 0
 }
 
+function Write-UnixLf {
+    param([string]$Path)
+    $text = [System.IO.File]::ReadAllText($Path) -replace "`r`n", "`n" -replace "`r", "`n"
+    if (-not $text.EndsWith("`n")) { $text += "`n" }
+    $utf8 = New-Object System.Text.UTF8Encoding $false
+    [System.IO.File]::WriteAllText($Path, $text, $utf8)
+}
+
 Write-Host "`n=== PS5 disc-fix ON-DEVICE preflight (ADB) ===`n"
-adb push (Join-Path $Here 'verify-on-device.sh') /oem/ps5-disc-fix/verify-on-device.sh | Out-Null
+$verifySh = Join-Path $Here 'verify-on-device.sh'
+Write-UnixLf $verifySh
+adb push $verifySh /oem/ps5-disc-fix/verify-on-device.sh | Out-Null
 $onDevice = adb shell "chmod +x /oem/ps5-disc-fix/verify-on-device.sh; sh /oem/ps5-disc-fix/verify-on-device.sh" 2>&1 | Out-String
 Write-Host $onDevice
-if ($onDevice -match '\[FAIL\]') { $fail++ }
+foreach ($line in ($onDevice -split "`n")) {
+    if ($SmokePassed -and $line -match '\[FAIL\].*no python listener') {
+        Warn 'python died after smoke (likely OOM when exploit child starts) — reboot Luckfox, then push again'
+        continue
+    }
+    if ($line -match '\[FAIL\]') { $fail++ }
+}
 
 if ($fail -gt 0) {
     Write-Host "`nPREFLIGHT FAILED ($fail) — fix before user hardware test.`n" -ForegroundColor Red

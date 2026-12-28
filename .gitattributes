@@ -1,0 +1,3 @@
+luckfox/*.sh text eol=lf
+luckfox/init/* text eol=lf
+luckfox/S9* text eol=lf

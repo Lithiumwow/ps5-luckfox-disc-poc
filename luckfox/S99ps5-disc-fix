@@ -1,39 +1,67 @@
 #!/bin/sh
-# Autostart PS5 Blu-Point + payloads when eth0 is linked to the console.
-
 DAEMON=/oem/ps5-disc-fix/ps5-disc-fix-daemon.sh
 PIDFILE=/var/run/ps5-disc-fix.pid
+
+_kill_pgrep() {
+	ps w 2>/dev/null | grep "$1" | grep -v grep | while read -r line; do
+		set -- ${line}
+		kill "$1" 2>/dev/null
+	done
+}
+
+_kill_all() {
+	_kill_pgrep 'python.*fix-disc-drive.py'
+	_kill_pgrep run-disc-fix-luckfox
+	_kill_pgrep exploit.py
+	_kill_pgrep ps5-disc-fix-daemon
+	rm -rf /var/run/ps5-disc-fix.singleton
+	rm -f /var/run/ps5-disc-fix.pid
+	rmdir /var/run/ps5-disc-fix.start 2>/dev/null
+	sleep 1
+	_kill_pgrep 'python.*fix-disc-drive.py'
+	_kill_pgrep run-disc-fix-luckfox
+	_kill_pgrep exploit.py
+	_kill_pgrep ps5-disc-fix-daemon
+}
 
 start() {
 	[ -x "${DAEMON}" ] || exit 0
 	printf 'Starting PS5 disc-fix: '
-	if [ -f "${PIDFILE}" ] && kill -0 "$(cat "${PIDFILE}")" 2>/dev/null; then
-		echo 'already running'
+	if ps w 2>/dev/null | grep '[p]ython' | grep -q 'fix-disc-drive.py'; then
+		echo 'listener already up'
 		return 0
 	fi
-	start-stop-daemon -S -b -m -p "${PIDFILE}" -x "${DAEMON}" 2>/dev/null || {
-		"${DAEMON}" &
-		echo $! >"${PIDFILE}"
-	}
+	mkdir -p /var/run
+	if ! mkdir /var/run/ps5-disc-fix.start 2>/dev/null; then
+		echo 'start busy'
+		return 0
+	fi
+	if [ -d /var/run/ps5-disc-fix.singleton ]; then
+		_opid="$(cat /var/run/ps5-disc-fix.singleton/pid 2>/dev/null)"
+		if [ -n "${_opid}" ] && kill -0 "${_opid}" 2>/dev/null; then
+			rmdir /var/run/ps5-disc-fix.start 2>/dev/null
+			echo 'already running'
+			return 0
+		fi
+	fi
+	killall -q udhcpc 2>/dev/null
+	sh "${DAEMON}" >>/oem/ps5-disc-fix.log 2>&1 &
+	echo $! >"${PIDFILE}"
+	rmdir /var/run/ps5-disc-fix.start 2>/dev/null
 	echo 'OK'
 }
 
 stop() {
 	printf 'Stopping PS5 disc-fix: '
-	if [ -f "${PIDFILE}" ]; then
-		kill "$(cat "${PIDFILE}")" 2>/dev/null
-		rm -f "${PIDFILE}"
-	fi
-	pkill -f '/oem/ps5-disc-fix/fix-disc-drive.py' 2>/dev/null
-	pkill -f '/oem/ps5-disc-fix/ps5-disc-fix-daemon.sh' 2>/dev/null
+	[ -f "${PIDFILE}" ] && kill "$(cat "${PIDFILE}")" 2>/dev/null
+	_kill_all
 	echo 'OK'
 }
 
 case "$1" in
 start) start ;;
 stop) stop ;;
-restart) stop; sleep 1; start ;;
+restart) stop; sleep 2; start ;;
 *) echo "Usage: $0 {start|stop|restart}"; exit 1 ;;
 esac
-
 exit 0

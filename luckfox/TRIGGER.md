@@ -1,12 +1,13 @@
-# When does the exploit actually run?
+# When does the exploit actually run? (INJECT_MODE=auto)
 
-Blu-Point only starts on a **fresh DHCPv6 Solicit**. That is not the same as “the network works.”
+Luckfox ships **`INJECT_MODE=auto`**: Blu-Point needs a **fresh DHCPv6 Solicit** (not “internet works”).
 
-## Reliable triggers (use one)
+## Triggers (use one)
 
-1. **Best:** Listener running (`/oem/ps5-disc-fix.log` shows `waiting_dhcpv6`). **Full power off** the PS5, then power on.
+1. **Best:** Log shows `@@STATUS waiting_dhcpv6`. **Full power off** the PS5, then power on.
 2. **Good:** Settings → Network → turn **wired** off, then on again, while the listener is up.
-3. **Test Internet Connection** — works when **`FIRE_ON_RENEW=1`** (default on Luckfox): stage 2 fires on **Renew/Rebind**, not only Solicit.
+
+For **`INJECT_MODE=test_connection`** (optional later): use **Test Internet Connection** instead — different exploit profile; not the default auto path.
 
 ## PS5 LAN (default)
 

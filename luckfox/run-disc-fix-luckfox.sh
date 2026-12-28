@@ -12,8 +12,19 @@ if [ -n "${FW_FALLBACK}" ]; then
 	export BLUPOINT_FW_FALLBACK="${FW_FALLBACK}"
 fi
 export BLUPOINT_MAC_LOCK="${DIR}/ps5-mac.lock"
-export BLUPOINT_FIRE_ON_RENEW="${FIRE_ON_RENEW:-1}"
+INJECT_MODE_RAW="$(printf '%s' "${INJECT_MODE:-auto}" | tr '[:upper:]' '[:lower:]' | tr -d ' \t\r\n')"
+case "${INJECT_MODE_RAW}" in
+	test|test_connection|2) export BLUPOINT_INJECT_MODE=test_connection ;;
+	*) export BLUPOINT_INJECT_MODE=auto ;;
+esac
+INJECT_ARGS="--inject-mode ${BLUPOINT_INJECT_MODE}"
 PS5_MAC_TRIM="$(printf '%s' "${PS5_MAC:-}" | tr -d ' \t\r\n')"
+if [ -z "${PS5_MAC_TRIM}" ] && [ -s "${BLUPOINT_MAC_LOCK}" ]; then
+	PS5_MAC_TRIM="$(tr -d ' \t\r\n' < "${BLUPOINT_MAC_LOCK}")"
+fi
+if [ -s "${BLUPOINT_MAC_LOCK}" ] || [ -n "${PS5_MAC_TRIM}" ]; then
+	export BLUPOINT_LISTEN_WITHOUT_LINK=1
+fi
 SOLICIT_ATTEMPTS="${SOLICIT_ATTEMPTS:-180}"
 SOLICIT_TIMEOUT="${SOLICIT_TIMEOUT:-20}"
 
@@ -23,12 +34,15 @@ export BLUPOINT_SOLICIT_TIMEOUT="${SOLICIT_TIMEOUT}"
 "${DIR}/eth0-ps5-guard.sh" 2>/dev/null || true
 
 ip link set "${IFACE}" up
-ip -4 addr flush dev "${IFACE}" 2>/dev/null || true
-ip -4 addr add "${HOST_IP}/24" dev "${IFACE}" 2>/dev/null || \
-	ip -4 addr replace "${HOST_IP}/24" dev "${IFACE}"
+# Never flush eth0 here — brief loss of 10.77.0.1 makes the PS5 report "LAN disconnected".
+ip -4 addr replace "${HOST_IP}/24" dev "${IFACE}" 2>/dev/null || \
+	ip -4 addr add "${HOST_IP}/24" dev "${IFACE}" 2>/dev/null || true
+killall udhcpc 2>/dev/null || true
 # Do not flush link-local IPv6 here — prepare() adds fe80::1 for DHCPv6 / Blu-Point.
 
 cd "${DIR}"
+# Luckfox Pico: two python3 processes OOM-kill the listener; run exploit in-process.
+export BLUPOINT_INPROC_EXPLOIT=1
 CHAIN="${CHAIN:-2}"
 case "${CHAIN}" in
 	1)
@@ -61,6 +75,11 @@ fi
 SKIP_DDD_ARGS=
 [ "${SKIP_DDD}" = "1" ] && SKIP_DDD_ARGS="--skip-ddd"
 
+if ps w 2>/dev/null | grep '[p]ython' | grep -q 'fix-disc-drive.py'; then
+	echo "$(date -Iseconds 2>/dev/null || date) fix-disc-drive.py already running — skip second listener" >&2
+	exit 0
+fi
+
 exec python3 -B "${DIR}/fix-disc-drive.py" \
   --iface "${IFACE}" \
   --ps5-ip "${PS5_IP}" \
@@ -72,5 +91,6 @@ exec python3 -B "${DIR}/fix-disc-drive.py" \
   --no-prompt \
   ${SKIP_DDD_ARGS} \
   ${MAC_ARGS} \
+  ${INJECT_ARGS} \
   ${ALWAYS_ARGS} \
   "$@"
