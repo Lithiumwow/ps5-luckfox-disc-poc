@@ -1,6 +1,6 @@
 # Download official Gl0ttis ps5-ddd-bypass release ELF into ps5-ddd-bypass/ps5-ddd-bypass.elf
 param(
-    [string]$Tag = 'v1.1.1'
+    [string]$Tag = ''  # empty = latest GitHub release
 )
 
 $ErrorActionPreference = 'Stop'
@@ -15,6 +15,10 @@ $tmp = Join-Path $env:TEMP 'ps5-ddd-bypass-dl'
 
 Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $tmp | Out-Null
+if (-not $Tag) {
+    $Tag = (gh api repos/Gl0ttis/ps5-ddd-bypass/releases/latest --jq .tag_name).Trim()
+    Write-Host "Using latest release: $Tag"
+}
 gh release download $Tag -R Gl0ttis/ps5-ddd-bypass -D $tmp --pattern '*.elf'
 $downloaded = Get-ChildItem $tmp -Filter '*.elf' | Select-Object -First 1
 if (-not $downloaded) { throw "No .elf in release $Tag" }

@@ -30,7 +30,9 @@ Install path on the board: **`/oem/ps5-disc-fix`** (survives reboot; do not use 
 
 When the listener is up, **power-cycle the PS5** or toggle **wired** in Network settings. See [luckfox/TRIGGER.md](luckfox/TRIGGER.md).
 
-**CHAIN=2** ships **Gl0ttis [ps5-ddd-bypass v1.1.1](https://github.com/Gl0ttis/ps5-ddd-bypass/releases)** (v1.1.0 feature set: drive check, mount trigger, **auto-dismiss** pairing UI). Update: `.\luckfox\fetch-ddd-bypass.ps1`.
+**CHAIN=2** ships **Gl0ttis [ps5-ddd-bypass](https://github.com/Gl0ttis/ps5-ddd-bypass/releases)** (track **latest** via `luckfox/upstream.lock.json`). There is no **v1.1.2** tag upstream — current line is **v1.2.0+** (pairing / dismiss fixes). Manual update: `.\luckfox\sync-upstream.ps1` or `.\luckfox\fetch-ddd-bypass.ps1` (latest release).
+
+**Auto-update (optional):** enable GitHub Actions **Sync upstream ELFs** (weekly PR when Gl0ttis / itsPLK publish new `.elf` releases). Source code (e.g. `blu-point/`) is still vendored — only release binaries are synced automatically unless you extend the lock file.
 
 ## Setup & deploy
 

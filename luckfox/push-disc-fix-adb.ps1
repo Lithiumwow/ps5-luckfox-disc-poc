@@ -29,13 +29,17 @@ $stage = Join-Path $env:TEMP 'ps5-disc-fix-push'
 Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $stage, (Join-Path $stage 'blu-point'), (Join-Path $stage 'ps5-ddd-bypass'), (Join-Path $stage 'payloads') | Out-Null
 
-$pldmgr = Join-Path $Here 'payloads\pldmgr_v0.6.6.elf'
+$pldmgr = Join-Path $Here 'payloads\pldmgr.elf'
+$pldmgrLegacy = Join-Path $Here 'payloads\pldmgr_v0.6.6.elf'
 if (-not (Test-Path $pldmgr)) {
-    if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
-        throw "Missing $pldmgr — install GitHub CLI (gh) or download pldmgr_v0.6.6.elf from itsPLK/ps5-payload-manager releases."
+    if (Test-Path $pldmgrLegacy) { $pldmgr = $pldmgrLegacy }
+    elseif (Get-Command gh -ErrorAction SilentlyContinue) {
+        Write-Host 'Missing pldmgr.elf — running luckfox/sync-upstream.ps1 (pldmgr)...'
+        & (Join-Path $Here 'sync-upstream.ps1') -Id pldmgr
+        if (-not (Test-Path $pldmgr)) { throw "Missing $pldmgr after sync" }
+    } else {
+        throw "Missing $pldmgr — install gh and run .\luckfox\sync-upstream.ps1 or .\luckfox\sync-upstream.ps1 -Id pldmgr"
     }
-    Write-Host "Downloading PS5 Payload Manager (pldmgr_v0.6.6.elf)..."
-    gh release download v0.6.6 -R itsPLK/ps5-payload-manager -D (Join-Path $Here 'payloads') --pattern 'pldmgr_v0.6.6.elf'
 }
 
 Copy-Item (Join-Path $Root 'fix-disc-drive.py'), (Join-Path $Root 'fix-disc-drive.sh') $stage
@@ -45,7 +49,7 @@ Copy-Item $pldmgr (Join-Path $stage 'payloads')
 New-Item -ItemType Directory -Force -Path (Join-Path $stage 'init') | Out-Null
 Copy-Item (Join-Path $Here 'S98ps5-disc-fix-ipv6'), (Join-Path $Here 'S99ps5-disc-fix') (Join-Path $stage 'init')
 Copy-Item (Join-Path $Here 'S99zps5-eth-watch.sh') (Join-Path $stage 'init/S99zps5-eth-watch')
-Copy-Item (Join-Path $Here 'payloads.manifest*'), (Join-Path $Here 'CHAINS.md'), (Join-Path $Here 'luckfox.conf'), (Join-Path $Here 'run-disc-fix-luckfox.sh'), (Join-Path $Here 'ps5-disc-fix-daemon.sh'), (Join-Path $Here 'eth0-ps5-guard.sh'), (Join-Path $Here 'prepare-low-mem.sh'), (Join-Path $Here 'status.sh'), (Join-Path $Here 'verify-on-device.sh'), (Join-Path $Here 'ensure-autostart.sh'), (Join-Path $Here 'smoke-listener.sh') $stage
+Copy-Item (Join-Path $Here 'payloads.manifest*'), (Join-Path $Here 'CHAINS.md'), (Join-Path $Here 'luckfox.conf'), (Join-Path $Here 'run-disc-fix-luckfox.sh'), (Join-Path $Here 'ps5-disc-fix-daemon.sh'), (Join-Path $Here 'eth0-ps5-guard.sh'), (Join-Path $Here 'prepare-low-mem.sh'), (Join-Path $Here 'status.sh'), (Join-Path $Here 'verify-on-device.sh'), (Join-Path $Here 'ensure-autostart.sh'), (Join-Path $Here 'smoke-listener.sh'), (Join-Path $Here 'upstream.lock.json') $stage
 
 $s98src = Join-Path $env:TEMP 'S98ps5-disc-fix-ipv6'
 $s99src = Join-Path $env:TEMP 'S99ps5-disc-fix'

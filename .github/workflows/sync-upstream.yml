@@ -1,0 +1,52 @@
+name: Sync upstream ELFs
+
+on:
+  schedule:
+    # Weekly Monday 09:00 UTC
+    - cron: '0 9 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: cli/cli-action@v2
+
+      - uses: actions/setup-powershell@v1
+        with:
+          pwsh-version: '7.4.x'
+
+      - name: Sync release binaries
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./luckfox/sync-upstream.ps1
+
+      - name: Create pull request if changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if git diff --quiet; then
+            echo "No upstream changes."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          branch="upstream/sync-$(date -u +%Y%m%d)"
+          git checkout -b "$branch"
+          git add luckfox/upstream.lock.json ps5-ddd-bypass ps5-ddd-bypass/ps5-ddd-bypass.elf luckfox/payloads luckfox/payloads.manifest luckfox/payloads.manifest.ddd-pldmgr luckfox/payloads.manifest.pldmgr-only 2>/dev/null || true
+          git status
+          git commit -m "chore(upstream): sync DDD bypass and pldmgr release ELFs" -m "Automated by sync-upstream.yml. Review release notes on Gl0ttis/ps5-ddd-bypass and itsPLK/ps5-payload-manager before merging."
+          git push -u origin "$branch"
+          gh pr create --title "chore(upstream): sync upstream release ELFs" --body "Automated weekly/dispatch sync from \`luckfox/upstream.lock.json\`.
+
+**Review before merge:** upstream release notes, Luckfox deploy (\`luckfox/push-disc-fix-adb.ps1\`), on-device DDD size/hash in verify.
+
+Close if you prefer to stay pinned manually."

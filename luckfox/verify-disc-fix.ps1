@@ -16,7 +16,7 @@ $localFiles = @(
     (Join-Path $Root 'fix-disc-drive.py'),
     (Join-Path $Root 'blu-point/exploit.py'),
     (Join-Path $Root 'ps5-ddd-bypass/ps5-ddd-bypass.elf'),
-    (Join-Path $Here 'payloads/pldmgr_v0.6.6.elf'),
+    (Join-Path $Here 'payloads/pldmgr.elf'),
     (Join-Path $Here 'payloads.manifest'),
     (Join-Path $Here 'run-disc-fix-luckfox.sh'),
     (Join-Path $Here 'ps5-disc-fix-daemon.sh'),
@@ -28,11 +28,27 @@ foreach ($f in $localFiles) {
 }
 
 $dddElf = Join-Path $Root 'ps5-ddd-bypass\ps5-ddd-bypass.elf'
+$lockPath = Join-Path $Here 'upstream.lock.json'
 $dddExpected = 135992
-if ((Test-Path $dddElf) -and (Get-Item $dddElf).Length -eq $dddExpected) {
-    Pass "ps5-ddd-bypass.elf $dddExpected bytes (Gl0ttis v1.1.1 auto-dismiss)"
-} elseif (Test-Path $dddElf) {
-    Fail "ps5-ddd-bypass.elf $((Get-Item $dddElf).Length) bytes — run .\luckfox\fetch-ddd-bypass.ps1 (expect $dddExpected)"
+$dddExpectedSha = ''
+if (Test-Path $lockPath) {
+    $lock = Get-Content $lockPath -Raw | ConvertFrom-Json
+    $dddAsset = $lock.assets | Where-Object { $_.id -eq 'ps5-ddd-bypass' } | Select-Object -First 1
+    if ($dddAsset) {
+        $dddExpected = [int]$dddAsset.size
+        $dddExpectedSha = [string]$dddAsset.sha256
+    }
+}
+if (Test-Path $dddElf) {
+    $len = (Get-Item $dddElf).Length
+  $hash = (Get-FileHash $dddElf -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ($dddExpectedSha -and $hash -eq $dddExpectedSha) {
+        Pass "ps5-ddd-bypass.elf matches upstream.lock ($len bytes)"
+    } elseif ($len -eq $dddExpected) {
+        Pass "ps5-ddd-bypass.elf $len bytes (upstream size)"
+    } else {
+        Fail "ps5-ddd-bypass.elf $len bytes — run .\luckfox\sync-upstream.ps1"
+    }
 } else {
     Fail "missing $dddElf"
 }

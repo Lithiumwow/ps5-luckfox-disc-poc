@@ -5,8 +5,12 @@ set -e
 DIR=/oem/ps5-disc-fix
 FAIL=0
 WARN=0
-# Gl0ttis v1.1.1 release ELF (auto-dismiss). Older ~110872 B builds lack in-shell dismiss.
+# Expected DDD from luckfox/upstream.lock.json when present; else v1.1.1+ size hint.
 DDD_EXPECT_BYTES=135992
+DDD_EXPECT_SHA=""
+LOCK="${DIR}/upstream.lock.json"
+[ -f "${LOCK}" ] || LOCK="${DIR}/luckfox/upstream.lock.json"
+_ddd_tag=""
 
 ok() { echo "[PASS] $1"; }
 bad() { echo "[FAIL] $1"; FAIL=$((FAIL + 1)); }
@@ -41,7 +45,7 @@ for f in \
 	"${DIR}/fix-disc-drive.py" \
 	"${DIR}/blu-point/exploit.py" \
 	"${DIR}/ps5-ddd-bypass/ps5-ddd-bypass.elf" \
-	"${DIR}/payloads/pldmgr_v0.6.6.elf" \
+	"${DIR}/payloads/pldmgr.elf" \
 	"${DIR}/payloads.manifest.ddd-pldmgr" \
 	"${DIR}/run-disc-fix-luckfox.sh" \
 	"${DIR}/ps5-disc-fix-daemon.sh" \
@@ -96,13 +100,28 @@ else
 	bad "luckfox.conf CHAIN=${_chain:-?}"
 fi
 
+if [ -f "${LOCK}" ] && command -v python3 >/dev/null 2>&1; then
+	set -- $(python3 -c "import json,sys; d=json.load(open(sys.argv[1])); a=next(x for x in d['assets'] if x['id']=='ps5-ddd-bypass'); print(a.get('size',0), a.get('sha256',''), a.get('tag',''))" "${LOCK}" 2>/dev/null)
+	DDD_EXPECT_BYTES="$(trim_n "${1:-$DDD_EXPECT_BYTES}")"
+	DDD_EXPECT_SHA="$(trim_n "${2:-}")"
+	_ddd_tag="${3:-}"
+fi
 _ddd="$(trim_n "$(wc -c < "${DIR}/ps5-ddd-bypass/ps5-ddd-bypass.elf" 2>/dev/null || echo 0)")"
-if [ "$_ddd" -eq "$DDD_EXPECT_BYTES" ]; then
-	ok "ps5-ddd-bypass.elf ${_ddd}B (Gl0ttis v1.1.1 — auto-dismiss UI)"
+if [ -n "${DDD_EXPECT_SHA}" ] && command -v sha256sum >/dev/null 2>&1; then
+	_got_sha="$(sha256sum "${DIR}/ps5-ddd-bypass/ps5-ddd-bypass.elf" 2>/dev/null | awk '{print $1}')"
+	if [ "${_got_sha}" = "${DDD_EXPECT_SHA}" ]; then
+		ok "ps5-ddd-bypass.elf matches upstream.lock (${_ddd_tag:-pinned} sha256)"
+	elif [ "$_ddd" -gt 120000 ]; then
+		warn "ps5-ddd-bypass.elf sha mismatch — re-run sync-upstream or push"
+	else
+		bad "ps5-ddd-bypass.elf too small or wrong hash"
+	fi
+elif [ "$_ddd" -eq "$DDD_EXPECT_BYTES" ]; then
+	ok "ps5-ddd-bypass.elf ${_ddd}B (Gl0ttis release size — auto-dismiss UI)"
 elif [ "$_ddd" -gt 120000 ]; then
-	warn "ps5-ddd-bypass.elf ${_ddd}B — not exact v1.1.1 (${DDD_EXPECT_BYTES}B); re-run fetch-ddd-bypass.ps1"
+	warn "ps5-ddd-bypass.elf ${_ddd}B — re-run luckfox/sync-upstream.ps1"
 else
-	bad "ps5-ddd-bypass.elf ${_ddd}B — OLD build (~110872B); auto-dismiss will NOT work. Push v1.1.1"
+	bad "ps5-ddd-bypass.elf ${_ddd}B — OLD build (~110872B); sync upstream DDD"
 fi
 
 if grep -q 'while True' "${DIR}/fix-disc-drive.py" 2>/dev/null; then
